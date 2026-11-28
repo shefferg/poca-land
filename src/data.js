@@ -26,6 +26,7 @@ export const GROUPS = [
       { id: 'zb1', name: 'ZEROBASEONE', hue: 230, dot: '#8FA8FF', m: ['Hanbin', 'Jiwoong', 'Matthew', 'Taerae', 'Gunwook'] },
       { id: 'treasure', name: 'TREASURE', hue: 200, dot: '#7FD0FF', m: ['Hyunsuk', 'Jihoon', 'Yoshi', 'Junkyu', 'Jaehyuk', 'Asahi', 'Doyoung', 'Haruto', 'Jeongwoo', 'Junghwan'] },
       { id: 'kiiikiii', name: 'KiiiKiii', hue: 330, dot: '#FFB3D9', m: ['Jiyu', 'Leesol', 'Sui', 'Haum', 'Kya'] },
+      { id: 'tuide', name: 'TUIDE', hue: 195, dot: '#5CD6E8', m: ['Seohee', 'Seoyeon', 'Elena', 'Jia', 'Saki', 'Seah', 'Yi Hani'] },
       { id: 'solo', name: 'סולו', solo: true, hue: 40, dot: '#FFE08A', m: ['IU', 'PSY', 'Taeyeon', 'Taemin', 'Sunmi', 'Zico'] }
     ];
 
@@ -74,6 +75,11 @@ export const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
 // [tag, question, [correct, wrong, wrong, wrong]]
 export const TRIVIA = [
+      ['TUIDE', 'לאיזה לייבל שייכת TUIDE?', ['ABD (של HYBE)', 'Starship Entertainment', 'JYP Entertainment', 'YG Entertainment']],
+      ['TUIDE', 'כמה חברות יש ב-TUIDE?', ['7', '5', '6', '4']],
+      ['TUIDE', 'מה שם המיני-אלבום הראשון של TUIDE?', ['TUNE & PLAY', 'SUN KISS', 'Uncut Gem', 'Super Real Me']],
+      ['TUIDE', 'מאיזה ביטוי מגיע השם TUIDE?', ['Tune the tide', 'Turn the side', 'Tune it, ride', 'True idea']],
+      ['TUIDE', 'Seoyeon מ-TUIDE היא אחותה הצעירה של…', ['Jihyo מ-TWICE', 'Jennie מ-BLACKPINK', 'Karina מ-aespa', 'Yeji מ-ITZY']],
       ['KiiiKiii', 'לאיזו חברה שייכת KiiiKiii?', ['Starship Entertainment', 'HYBE', 'JYP Entertainment', 'SM Entertainment']],
       ['KiiiKiii', 'באיזו שנה ערכה KiiiKiii את הופעת הבכורה?', ['2025', '2024', '2023', '2026']],
       ['KiiiKiii', 'כמה חברות יש ב-KiiiKiii?', ['5', '4', '6', '7']],

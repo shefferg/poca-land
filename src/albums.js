@@ -2075,6 +2075,14 @@ export const ALBUMS = {
    "긴 소원"
   ]
  ],
+ "tuide": [
+  [
+   "TUNE & PLAY",
+   "2026",
+   "46h0LvDHgIs",
+   "SUN KISS"
+  ]
+ ],
  "kiiikiii": [
   [
    "Uncut Gem",

@@ -122,6 +122,7 @@ const JUDGE = [[0.78, 'PERFECT', '#FFC94D', 100], [0.6, 'GREAT', '#8EF0B0', 70],
 // Real songs: the official Dance Practice video from the band's own YouTube channel
 export const REAL_DANCES = [
   { id: 'illit-itsme', artist: 'ILLIT', song: "It's Me", yt: 'LM875jeR-PM', color: '#FF9ED2', base: 120 },
+  { id: 'tuide-sunkiss', artist: 'TUIDE', song: 'SUN KISS', yt: 'lZRhPhbOIzw', color: '#5CD6E8', base: 120 },
 ];
 let ytApi = null;
 function loadYT() {
