@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as store from './store.js';
 import { Icon } from './components/Icons.jsx';
 import { Album } from './components/Album.jsx';
+import { Onboarding } from './components/Onboarding.jsx';
 import { Packs } from './components/Packs.jsx';
 import { PackPreview } from './components/PackPreview.jsx';
 import { RARITIES, PACK_COST } from './data.js';
@@ -39,6 +40,13 @@ export default function App() {
 
   const [preview, setPreview] = useState(null);
   const [albumStart, setAlbumStart] = useState(null);
+  const [biasLater, setBiasLater] = useState(false);
+  const chooseBias = (mkey) => {
+    const r = store.chooseUltimateBias(ref.current, mkey);
+    if (!r.card) return;
+    setGame(r.state); setAlbumStart('mine'); setTab('album');
+    setModal({ card: r.card, surprise: true, badge: { text: 'הביאס האולטימטיבי שלך · הקלף הראשון באלבום!', color: 'var(--pink2)' } });
+  };
   const previewPack = (gid, name, color) => {
     const pool = LIVE_CARDS.filter((c) => !gid || c.gid === gid);
     setPreview({ gid, title: name, color, priceLabel: `${PACK_COST} נק׳` });
@@ -89,6 +97,7 @@ export default function App() {
       {nav('bottomnav')}
       {modal && <CardModal key={modal.card.id + (modal.badge?.text || '')} card={modal.card} badge={modal.badge} surprise={modal.surprise} game={game} onClose={() => setModal(null)} onBuy={buy} onPack={(gid) => { setModal(null); setTab('packs'); const g = LIVE_GROUPS.find((x) => x.id === gid); if (g) previewPack(g.id, g.name, g.dot); }} />}
       {preview && <PackPreview {...preview} left={previewLeft} onGallery={() => { setPreview(null); setAlbumStart('gallery'); setTab('album'); }} canBuy={game.points >= PACK_COST && previewLeft > 0} missing={previewLeft === 0 ? 'יש לך כבר את כל הקלפים בחבילה הזו!' : `חסרות לך ${PACK_COST - game.points} נקודות — שחק/י במשחקים כדי לצבור.`} onBuy={openPack} onClose={() => setPreview(null)} />}
+      {!game.biasKey && !biasLater && ['album', 'packs'].includes(tab) && <Onboarding onChoose={chooseBias} onSkip={() => setBiasLater(true)} />}
       {help && <Help onClose={() => setHelp(false)} />}
     </div>
   );

@@ -33,7 +33,7 @@ export function Album({ game, onOpen, onPacks, onToggleBias, start }) {
     r.cards.push(c);
   });
   rows.forEach((r) => r.cards.sort((a, b) => a.r - b.r));
-  rows.sort((a, b) => (game.biases[b.key] ? 1 : 0) - (game.biases[a.key] ? 1 : 0) || gidx[a.gid] - gidx[b.gid] || (a.person ? 0 : 1) - (b.person ? 0 : 1));
+  rows.sort((a, b) => (b.key === game.biasKey ? 1 : 0) - (a.key === game.biasKey ? 1 : 0) || (game.biases[b.key] ? 1 : 0) - (game.biases[a.key] ? 1 : 0) || gidx[a.gid] - gidx[b.gid] || (a.person ? 0 : 1) - (b.person ? 0 : 1));
 
   return (
     <div className="wrap">
@@ -88,7 +88,7 @@ export function Album({ game, onOpen, onPacks, onToggleBias, start }) {
                       </button>
                     )}
                     <span className="name">{r.name} {r.person && r.group !== r.name && <span className="grp">{r.group}</span>}</span>
-                    {on && <span className="tag" style={{ background: '#2A1A2C', color: '#FF5C9E' }}>ביאס</span>}
+                    {game.biasKey === r.key ? <span className="tag">אולטימטיבי</span> : on && <span className="tag" style={{ background: '#2A1A2C', color: '#FF5C9E' }}>ביאס</span>}
                   </div>
                   <span className="note">{r.cards.filter((c) => own[c.id]).length}/{r.cards.length}</span>
                 </div>

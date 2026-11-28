@@ -114,7 +114,9 @@ export function craft(s, card) {
 }
 
 export function chooseUltimateBias(s, mkey) {
-  const card = CARDS.find((c) => c.mkey === mkey); // version 0 = official card
+  // The gift: this person's least rare card that has a photo
+  const card = LIVE_CARDS.filter((c) => c.mkey === mkey && !c.clip).sort((a, b) => a.r - b.r || a.num - b.num)[0];
+  if (!card) return { state: s, card: null };
   return { state: { ...s, onboarded: true, bias: card.member, biasKey: mkey, biases: { ...s.biases, [mkey]: true }, owned: { ...s.owned, [card.id]: 1 } }, card };
 }
 
