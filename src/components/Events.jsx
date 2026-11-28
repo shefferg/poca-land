@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EVENTS, EVENT_CARDS, MISSIONS, GROUPS, eventStatus } from '../data.js';
+import { EVENTS, MISSIONS, GROUPS, eventStatus, liveEventCards } from '../data.js';
 import { eventState, missionProgress } from '../store.js';
 import { CardMini } from './Cards.jsx';
 import { Icon } from './Icons.jsx';
@@ -35,7 +35,7 @@ export function Events({ game, onClaim, onPreviewEventPack, onOpenCard }) {
 
 function ActiveEvent({ ev, game, onClaim, onPreviewEventPack, onOpenCard }) {
   const st = eventStatus(ev), e = eventState(game, ev.id);
-  const cards = EVENT_CARDS[ev.id];
+  const cards = liveEventCards(ev.id);
   const have = cards.filter((c) => game.owned[c.id]).length;
   return (
     <>
@@ -45,7 +45,7 @@ function ActiveEvent({ ev, game, onClaim, onPreviewEventPack, onOpenCard }) {
         <p style={{ color: '#D6D2E4', fontSize: 15, lineHeight: 1.6 }}>{ev.blurb}</p>
         <div className="ev-row" style={{ marginTop: 6 }}>
           <span className="pill" style={{ borderColor: ev.color }}><Icon.dust style={{ fill: ev.accent }} /> {e.tokens} {ev.token}</span>
-          <span className="pill">{have}/{cards.length} קלפי {ev.short}</span>
+          {cards.length > 0 && <span className="pill">{have}/{cards.length} קלפי {ev.short}</span>}
         </div>
       </div>
 
@@ -72,10 +72,13 @@ function ActiveEvent({ ev, game, onClaim, onPreviewEventPack, onOpenCard }) {
         })}
       </div>
 
+      {cards.length === 0 ? (
+        <div className="box" style={{ marginTop: 18 }}>קלפי {ev.short} בדרך! בינתיים אספו {ev.token} במשימות — הם יחכו לכם כשהקלפים יגיעו.</div>
+      ) : (<>
       <div className="h2">חבילות {ev.short}</div>
       <p className="note" style={{ marginBottom: 10 }}>כל חבילה: קלף {ev.short} אחד · {ev.packCost} {ev.token}. לחצ/י על חבילה כדי לראות אילו קלפים אפשר לקבל.</p>
       <div className="packs" style={{ marginTop: 0 }}>
-        {[{ id: null, name: `כל הלהקות`, dot: ev.color }].concat(GROUPS.map((g) => ({ id: g.id, name: g.name, dot: g.dot }))).map((p) => {
+        {[{ id: null, name: `כל הלהקות`, dot: ev.color }].concat(GROUPS.filter((g) => cards.some((c) => c.gid === g.id)).map((g) => ({ id: g.id, name: g.name, dot: g.dot }))).map((p) => {
           const list = cards.filter((c) => !p.id || c.gid === p.id);
           return (
             <button key={p.name} className="pack" style={{ borderColor: ev.color + '55' }} onClick={() => onPreviewEventPack(ev, p.id, p.name)}>
@@ -88,24 +91,25 @@ function ActiveEvent({ ev, game, onClaim, onPreviewEventPack, onOpenCard }) {
       </div>
 
       <EventAlbum ev={ev} game={game} onOpenCard={onOpenCard} />
+      </>)}
     </>
   );
 }
 
 function EventAlbum({ ev, game, onOpenCard }) {
   const [open, setOpen] = useState(true);
-  const cards = EVENT_CARDS[ev.id];
+  const cards = liveEventCards(ev.id);
   return (
     <>
       <div className="h2" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>אלבום {ev.name}</span>
         <button className="chip soft" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'הסתר' : 'הצג'}</button>
       </div>
-      {open && GROUPS.map((g) => (
+      {open && GROUPS.filter((g) => cards.some((c) => c.gid === g.id)).map((g) => (
         <section key={g.id}>
           <div className="section-head"><span className="name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="dot" style={{ background: g.dot }} />{g.name}</span></div>
           <div className="grid grid-sm">
-            {cards.filter((c) => c.gid === g.id).map((c) => <CardMini key={c.id} card={c} owned={!!game.owned[c.id]} showName onOpen={onOpenCard} />)}
+            {cards.filter((c) => c.gid === g.id).map((c) => <CardMini key={c.id} card={c} owned={!!game.owned[c.id]} reveal showName onOpen={onOpenCard} />)}
           </div>
         </section>
       ))}

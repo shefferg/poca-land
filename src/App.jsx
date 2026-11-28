@@ -11,7 +11,7 @@ import { Help } from './components/Help.jsx';
 import { Games } from './games/Games.jsx';
 import { Events } from './components/Events.jsx';
 import { PackPreview } from './components/PackPreview.jsx';
-import { CARDS, RARITIES, EVENT_CARDS, PACK_COST } from './data.js';
+import { LIVE_CARDS as CARDS, RARITIES, liveEventCards, PACK_COST } from './data.js';
 
 // Music comes first: it opens on the clips page. Cards are there too, in the background.
 const TABS = [
@@ -60,13 +60,13 @@ export default function App() {
     const pool = CARDS.filter((c) => !gid || c.gid === gid);
     setPreview({
       kind: 'pack', gid, title: name, color, priceLabel: `${PACK_COST} נק׳`,
-      sections: RARITIES.map((r, i) => ({ label: r.label, color: r.color, odds: `${r.weight}%`, cards: pool.filter((c) => c.r === i) }))
+      sections: RARITIES.map((r, i) => ({ label: r.label, color: r.color, odds: `${r.weight}%`, cards: pool.filter((c) => c.r === i) })).filter((x) => x.cards.length)
     });
   };
   const previewEventPack = (ev, gid, name) => {
     setPreview({
       kind: 'event', ev, gid, title: `חבילת ${ev.short} · ${name}`, color: ev.color, priceLabel: `${ev.packCost} ${ev.token}`,
-      sections: [{ label: `קלפי ${ev.short}`, color: ev.color, odds: 'קלף אחד', cards: EVENT_CARDS[ev.id].filter((c) => !gid || c.gid === gid) }]
+      sections: [{ label: `קלפי ${ev.short}`, color: ev.color, odds: 'קלף אחד', cards: liveEventCards(ev.id).filter((c) => !gid || c.gid === gid) }]
     });
   };
   const buyPreview = () => {
@@ -109,7 +109,7 @@ export default function App() {
           </div>
         </header>
         {tab === 'album' && <div className="wrap" style={{ paddingBottom: 0 }}><MyCards /></div>}
-        {game.onboarded && tab === 'album' && <Album game={game} onOpen={(card) => setModal({ card })} onToggleBias={(k) => setGame(store.toggleBias(ref.current, k))} />}
+        {tab === 'album' && <Album game={game} onOpen={(card) => setModal({ card })} onToggleBias={(k) => setGame(store.toggleBias(ref.current, k))} />}
         {tab === 'games' && <Games game={game} mult={mult} award={award} track={track} />}
         {tab === 'packs' && <Packs game={game} onPreview={previewPack} />}
         {tab === 'events' && <Events game={game} onClaim={(ev, m) => setGame(store.claimMission(ref.current, ev, m))} onPreviewEventPack={previewEventPack} onOpenCard={(card) => setModal({ card })} />}
@@ -119,7 +119,7 @@ export default function App() {
       {modal && <CardModal key={modal.card.id + (modal.badge?.text || '')} card={modal.card} badge={modal.badge} game={game} onClose={() => setModal(null)} onCraft={craft} />}
       {preview && <PackPreview {...preview} owned={game.owned} canBuy={previewCanBuy} missing={previewMissing} onBuy={buyPreview} onClose={() => setPreview(null)} />}
       {help && <Help onClose={() => setHelp(false)} />}
-      {!game.onboarded && CARD_TABS.includes(tab) && <Onboarding onChoose={chooseBias} onSkip={() => setTab('listen')} />}
+      {!game.onboarded && tab === 'packs' && <Onboarding onChoose={chooseBias} onSkip={() => setTab('listen')} />}
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { GROUPS, CARDS, RARITIES } from '../data.js';
+import { LIVE_GROUPS as GROUPS, LIVE_CARDS as CARDS, RARITIES } from '../data.js';
 import { CardMini } from './Cards.jsx';
 import { Icon } from './Icons.jsx';
 
 export function Album({ game, onOpen, onToggleBias }) {
-  const [group, setGroup] = useState(() => (game.biasKey ? game.biasKey.split('-')[0] : GROUPS[0].id));
+  const [group, setGroup] = useState('all');
   const [rar, setRar] = useState('all');
   const own = game.owned;
   const count = (list) => `${list.filter((c) => own[c.id]).length}/${list.length}`;
@@ -51,7 +51,7 @@ export function Album({ game, onOpen, onToggleBias }) {
         ))}
       </div>
       <div className="progress" style={{ marginTop: 4 }}><div style={{ width: `${shown.length ? Math.round(ownedN / shown.length * 100) : 0}%`, background: 'var(--pink)' }} /></div>
-      <div className="note" style={{ marginTop: 6 }}>נאספו {ownedN} מתוך {shown.length} קלפים · 8 קלפי להקה ו-8 קלפים לכל חבר: 3 רגילים, 2 נדירים, נדיר מאוד, אגדי ומיתי (קלף בתנועה), ועוד קלפי יחידות</div>
+      <div className="note" style={{ marginTop: 6 }}>{shown.length} קלפים · {ownedN} באוסף שלך (מסומנים ב-✓). לחצו על קלף כדי לראות אותו בגדול ולהוסיף אותו לאוסף.</div>
 
       {sections.map((s) => {
         const on = !!game.biases[s.key], ult = game.biasKey === s.key;
@@ -62,7 +62,7 @@ export function Album({ game, onOpen, onToggleBias }) {
               <span className="name"><span className="dot" style={{ background: (GROUPS.find((g) => g.id === s.gid) || {}).dot }} /> {s.group} <span className="grp">קלפי הלהקה</span></span>
               <span className="note" style={{ color: n === s.cards.length ? 'var(--green)' : undefined }}>{n}/{s.cards.length}</span>
             </div>
-            <div className="grid">{s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} onOpen={onOpen} />)}</div>
+            <div className="grid">{s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} reveal onOpen={onOpen} />)}</div>
           </section>
         );
         if (isGrp(s)) return (
@@ -71,7 +71,7 @@ export function Album({ game, onOpen, onToggleBias }) {
               <span className="name">קלפים קבוצתיים <span className="grp">{s.group}</span></span>
               <span className="note" style={{ color: n === s.cards.length ? 'var(--green)' : undefined }}>{n}/{s.cards.length}</span>
             </div>
-            <div className="grid">{s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} showName onOpen={onOpen} />)}</div>
+            <div className="grid">{s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} reveal showName onOpen={onOpen} />)}</div>
           </section>
         );
         return (
@@ -88,7 +88,7 @@ export function Album({ game, onOpen, onToggleBias }) {
               <span className="note" style={{ color: n === s.cards.length ? 'var(--green)' : undefined }}>{n}/{s.cards.length}</span>
             </div>
             <div className="grid">
-              {s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} onOpen={onOpen} />)}
+              {s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} reveal onOpen={onOpen} />)}
             </div>
           </section>
         );

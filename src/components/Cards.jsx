@@ -1,7 +1,7 @@
 import { VIDEOS } from '../videos.js';
 import { useState } from 'react';
 import { RARITIES } from '../data.js';
-import { cardImage } from '../images.js';
+import { cardImage, hasImage } from '../images.js';
 import { Icon } from './Icons.jsx';
 
 const SPARKS = [8, 26, 44, 62, 80, 92];
@@ -22,7 +22,8 @@ function Art({ card, img, big }) {
   );
 }
 
-export function CardMini({ card, owned, onOpen, showName, static: isStatic }) {
+export function CardMini({ card, owned: inCollection, onOpen, showName, reveal, static: isStatic }) {
+  const owned = inCollection || (reveal && hasImage(card.id));
   const img = owned && cardImage(card.id);
   const Tag = isStatic ? 'div' : 'button';
   const mythic = card.r === 4;
@@ -34,6 +35,7 @@ export function CardMini({ card, owned, onOpen, showName, static: isStatic }) {
           {card.event && <span className="evtag" style={{ background: card.rc }}>{card.vname}</span>}
           <span className="rdot" style={{ background: card.rc, zIndex: 3 }} />
           {card.r === 3 && <Icon.star className="legend" width="12" height="12" />}
+          {reveal && inCollection && <span className="got" title="באוסף שלך">✓</span>}
           <span className="ver" style={{ zIndex: 3 }}>{card.kind === 'group' ? card.members.length + ' חברים' : card.vname}</span>
         </div>
       ) : (
@@ -58,7 +60,8 @@ export function CardModal({ card, game, badge, onClose, onCraft }) {
   const [clip, setClip] = useState(false);
   const video = clipFor(card);
   const [tilt, setTilt] = useState({ x: 50, y: 50 });
-  const owned = !!game.owned[card.id];
+  const inCollection = !!game.owned[card.id];
+  const owned = inCollection || hasImage(card.id);
   const img = owned && cardImage(card.id);
   const cost = RARITIES[card.r].craft;
   const mythic = card.r === 4;
@@ -103,11 +106,11 @@ export function CardModal({ card, game, badge, onClose, onCraft }) {
       )}
       <div className="actions">
         {video && <button className="btn pink" onClick={() => setClip(!clip)}>{clip ? 'חזרה לקלף' : '▶ לצפייה בקליפ'}</button>}
-        {owned
-          ? !clip && <button className="btn light" onClick={() => setFlipped(!flipped)}>הפוך קלף</button>
-          : card.event
-            ? <span className="note" style={{ alignSelf: 'center', fontSize: 14 }}>זמין רק בחבילות האירוע</span>
-            : <button className="btn violet" disabled={game.dust < cost} onClick={() => onCraft(card)}>צור קלף · {cost} אבקה</button>}
+        {owned && !clip && <button className="btn light" onClick={() => setFlipped(!flipped)}>הפוך קלף</button>}
+        {!inCollection && (card.event
+          ? <span className="note" style={{ alignSelf: 'center', fontSize: 14 }}>זמין רק בחבילות האירוע</span>
+          : <button className="btn violet" disabled={game.dust < cost} onClick={() => onCraft(card)}>הוסף לאוסף · {cost} אבקה</button>)}
+        {inCollection && <span className="note" style={{ alignSelf: 'center', color: 'var(--green)' }}>✓ באוסף שלך</span>}
         <button className="btn ghost" onClick={onClose}>סגור</button>
       </div>
     </div>

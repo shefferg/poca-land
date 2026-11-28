@@ -1,4 +1,4 @@
-import { GROUPS, CARDS, PACK_COST, PITY, RARITIES } from '../data.js';
+import { LIVE_GROUPS as GROUPS, LIVE_CARDS as CARDS, PACK_COST, PITY, RARITIES } from '../data.js';
 import { Icon } from './Icons.jsx';
 
 export function Packs({ game, onPreview }) {

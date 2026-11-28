@@ -317,3 +317,9 @@ export function eventStatus(ev, now = new Date()) {
   if (t < dayNum(ev.start)) return { state: 'upcoming', daysUntil: dayNum(ev.start) - t };
   return { state: 'past' };
 }
+
+// Only cards that have a photo are shown and dropped from packs.
+import { hasImage } from './images.js';
+export const LIVE_CARDS = CARDS.filter((c) => hasImage(c.id));
+export const LIVE_GROUPS = GROUPS.filter((g) => LIVE_CARDS.some((c) => c.gid === g.id));
+export const liveEventCards = (evId) => EVENT_CARDS[evId].filter((c) => hasImage(c.id));

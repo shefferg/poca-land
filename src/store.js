@@ -1,6 +1,6 @@
 // Game state: what the player owns and the rules that change it.
 // Everything is kept in localStorage, so no sign-in is needed.
-import { CARDS, RARITIES, PACK_COST, PITY, DECAY, EVENTS, EVENT_CARDS, MISSIONS, eventStatus } from './data.js';
+import { CARDS, LIVE_CARDS, liveEventCards, RARITIES, PACK_COST, PITY, DECAY, EVENTS, EVENT_CARDS, MISSIONS, eventStatus } from './data.js';
 
 const KEY = 'pocaland-v1';
 
@@ -66,8 +66,13 @@ function pickRarity(s) {
 // Opens a one-card pack. gid = group id for a group pack, null for the general pack.
 export function openPack(s, gid) {
   if (s.points < PACK_COST) return null;
-  const rr = pickRarity(s);
-  const tier = CARDS.filter((c) => c.r === rr && (!gid || c.gid === gid));
+  const pool = LIVE_CARDS.filter((c) => !gid || c.gid === gid);
+  if (!pool.length) return null;
+  // Rolled rarity, or the nearest rarity that has cards with photos (lower first, then higher)
+  let rr = pickRarity(s);
+  const has = (r) => pool.some((c) => c.r === r);
+  if (!has(rr)) { let r = rr; while (r >= 0 && !has(r)) r--; if (r < 0) { r = rr; while (!has(r)) r++; } rr = r; }
+  const tier = pool.filter((c) => c.r === rr);
   const card = tier[Math.floor(Math.random() * tier.length)];
   const dup = !!s.owned[card.id], gain = dup ? RARITIES[rr].dust : 0;
   const state = {
@@ -148,7 +153,8 @@ export function openEventPack(s, evId, gid) {
   const ev = EVENTS.find((x) => x.id === evId);
   const e = evState(s, evId);
   if (e.tokens < ev.packCost) return null;
-  const pool = EVENT_CARDS[evId].filter((c) => !gid || c.gid === gid);
+  const pool = liveEventCards(evId).filter((c) => !gid || c.gid === gid);
+  if (!pool.length) return null;
   const card = pool[Math.floor(Math.random() * pool.length)];
   const dup = !!s.owned[card.id], gain = dup ? RARITIES[2].dust : 0;
   let state = { ...s, dust: s.dust + gain, owned: { ...s.owned, [card.id]: (s.owned[card.id] || 0) + 1 }, events: { ...(s.events || {}), [evId]: { ...e, tokens: e.tokens - ev.packCost } } };

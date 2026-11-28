@@ -264,3 +264,4 @@ div.cell:hover { transform: none; }
 .maker-pic input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .maker-fields { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
 .maker-fields input { min-height: 42px; border-radius: 10px; background: var(--bg); color: var(--text); border: 1px solid var(--line2); padding: 0 12px; font: inherit; font-size: 15px; }
+.got { position: absolute; top: 5px; inset-inline-start: 5px; z-index: 4; width: 18px; height: 18px; border-radius: 50%; background: var(--green); color: #0E0C16; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
