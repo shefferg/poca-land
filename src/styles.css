@@ -580,3 +580,38 @@ div.cell:hover { transform: none; }
 .pc-logo { display: flex; flex-direction: column; align-items: center; line-height: 1; padding: 6px 7px; font-size: clamp(9px, 2.3vw, 13px); letter-spacing: .5px; }
 .pc-logo i { font-size: .9em; margin: 1px 0; }
 .mem-flash { unicode-bidi: plaintext; direction: ltr; }
+
+/* ===== Dance Studio ===== */
+.dance-hero { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: linear-gradient(135deg, #3A1D5A, #15121F); }
+.dance-hero h2 { font-size: 24px; font-weight: 900; margin-bottom: 4px; }
+.routines { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.routine { position: relative; text-align: start; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 45%, #15121F), #15121F 80%); border: 2px solid var(--c); box-shadow: 0 10px 26px -12px var(--c); color: var(--text); font: inherit; cursor: pointer; transition: transform .15s; }
+.routine:hover { transform: translateY(-3px); }
+.routine b { font-size: 20px; font-weight: 900; } .routine span { font-size: 13px; color: #D6D2E4; }
+.routine .mini-moves { font-size: 20px; letter-spacing: 2px; }
+.routine i { font-style: normal; align-self: flex-start; margin-top: 4px; padding: 8px 14px; border-radius: 12px; background: var(--c); color: #0E0C16; font-weight: 900; }
+.real-dance { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; background: var(--panel); font-size: 14px; }
+.real-dance select { min-height: 40px; border-radius: 10px; background: var(--bg); color: var(--text); border: 1px solid var(--line2); padding: 0 8px; font: inherit; }
+.real-dance .btn { min-height: 40px; font-size: 14px; display: inline-flex; align-items: center; text-decoration: none; color: var(--text); }
+.dance-stage { position: relative; height: min(58vh, 480px); border-radius: 22px; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--c) 30%, #1B1430), #0A0812 75%); border: 2px solid #2A2236; }
+.dance-floor { position: absolute; left: -10%; right: -10%; bottom: 0; height: 30%; background-image: linear-gradient(90deg, rgba(255,255,255,.12) 2px, transparent 2px), linear-gradient(0deg, rgba(255,255,255,.08) 2px, transparent 2px); background-size: 40px 26px; transform: perspective(300px) rotateX(55deg); transform-origin: bottom; }
+.dance-spot { position: absolute; left: 50%; top: -10%; width: 70%; height: 110%; transform: translateX(-50%); background: radial-gradient(ellipse at 50% 85%, color-mix(in srgb, var(--c) 35%, transparent), transparent 60%); pointer-events: none; }
+.dance-main { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); }
+.dance-count { position: absolute; top: 12px; inset-inline-end: 14px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 900; background: rgba(14,12,22,.7); border: 2px solid var(--c); color: #fff; animation: countpop .35s ease-out; }
+.dance-count.big { width: 90px; height: 90px; font-size: 48px; inset-inline-end: calc(50% - 45px); top: 30%; box-shadow: 0 0 30px var(--c); }
+@keyframes countpop { from { transform: scale(1.35); } }
+.dance-now { position: absolute; top: 14px; inset-inline-start: 14px; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px; background: rgba(14,12,22,.75); font-weight: 900; font-size: 16px; border: 1px solid var(--c); }
+.dance-now span { font-size: 22px; }
+.dance-ready { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); font-weight: 900; font-size: 22px; color: #fff; text-shadow: 0 0 12px var(--c); white-space: nowrap; }
+.dance-cam { position: absolute; bottom: 12px; inset-inline-start: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 3; }
+.dance-cam video { width: min(34vw, 170px); aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; transform: scaleX(-1); border: 2px solid var(--c); background: #000; }
+.cam-btn { padding: 7px 12px; border-radius: 99px; background: rgba(14,12,22,.8); border: 1px solid var(--line2); font-size: 13px; font-weight: 700; color: var(--text); }
+.picto-track { position: relative; height: 92px; border-radius: 16px; overflow: hidden; background: linear-gradient(180deg, #1C1729, #15121F); border: 2px solid #2A2236; direction: ltr; }
+.picto-line { position: absolute; left: 56px; top: 0; bottom: 0; width: 4px; background: #fff; box-shadow: 0 0 12px #fff, 0 0 24px #FF3D8B; z-index: 2; }
+.picto-rail { position: absolute; inset: 0; will-change: transform; }
+.picto { position: absolute; top: 8px; bottom: 8px; display: flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 12px; background: #262036; border: 1px solid var(--line2); overflow: hidden; font-size: 11px; font-weight: 700; color: #D6D2E4; direction: rtl; white-space: nowrap; }
+.picto svg { flex-shrink: 0; }
+.picto.now { background: color-mix(in srgb, #FF3D8B 30%, #262036); border-color: #FF5C9E; color: #fff; box-shadow: 0 0 16px #FF3D8B88; }
+.picto.past { opacity: .35; }
+.dance-ready { direction: ltr; unicode-bidi: plaintext; }
+.picto-track { height: 104px; }

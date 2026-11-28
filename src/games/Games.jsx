@@ -7,9 +7,11 @@ import { PhotoWho, PHOTO_GAME_READY } from './PhotoWho.jsx';
 import { Rhythm } from './Rhythm.jsx';
 import { Catch } from './Catch.jsx';
 import { Highway } from './Highway.jsx';
+import { Dance } from './Dance.jsx';
 
 // The games arcade: one big colorful machine-card per game.
 const GAMES = [
+  { id: 'dance', name: 'Dance Studio', tag: 'רוקדים עם הדמות — רואים מראש את התנועות הבאות, כמו ב-Just Dance', art: ['💃', '🕺', '✨'], c1: '#FF5C9E', c2: '#FFC94D', info: '2 ריקודים · ביט מקורי · מראה במצלמה', comp: Dance, isNew: true },
   { id: 'stage', name: 'Neon Stage', tag: 'התווים מגיעים אלייך על כביש ניאון — לחצו בקצב של ביט K-pop', art: ['🎤', '🎶', '💜'], c1: '#7B2FF7', c2: '#FF3D8B', info: 'כ-50 שניות · ביט מקורי עם סאונד', comp: Highway, isNew: true },
   { id: 'mv', name: 'איזה קליפ זה?', tag: 'קליפ מטושטש מתבהר לאט — נחשו מהר!', art: ['🎬', '📺', '✨'], c1: '#FF3D8B', c2: '#7B2FF7', info: '10 סיבובים · בונוס מהירות', comp: GuessMV, isNew: true },
   { id: 'rhythm', name: 'קצב לייטסטיק', tag: 'לבבות נופלים לקצב — לחצו בדיוק בזמן', art: ['💗', '💎', '⭐'], c1: '#3DD9FF', c2: '#3B5BFF', info: '40 שניות · קומבו ×2', comp: Rhythm, isNew: true },
