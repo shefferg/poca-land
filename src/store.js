@@ -190,9 +190,9 @@ export function openEventPack(s, evId, gid) {
 }
 
 // ---- Shop ----
-export function buyCapsule(s) {
+export function buyCapsule(s, gid) {
   if (s.points < CAPSULE_COST) return null;
-  const item = rollCapsule(), gacha = { ...(s.gacha || {}) };
+  const item = rollCapsule(gid), gacha = { ...(s.gacha || {}) };
   gacha[item.id] = (gacha[item.id] || 0) + 1;
   return { state: { ...s, points: s.points - CAPSULE_COST, gacha }, item, isNew: gacha[item.id] === 1, count: gacha[item.id] };
 }

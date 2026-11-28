@@ -1,5 +1,8 @@
 // The shop: a gacha capsule machine and a claw machine.
 // Everything here is an original design made for the site (no real merchandise or logos).
+import { GROUPS } from './data.js';
+import { VIDEOS } from './videos.js';
+import { ALBUMS } from './albums.js';
 
 export const CAPSULE_COST = 50;
 export const CLAW_COST = 100;
@@ -12,39 +15,40 @@ export const GACHA_TIERS = [
   { id: 's', label: 'סודי', chance: 2.5, color: '#FFC94D', cap: ['#FFD86B', '#FF8FB5'] }
 ];
 
-// [id, name, emoji, tier, a short line about it]
-export const GACHA_ITEMS = [
-  ['heart-sticker', 'סטיקר לב אצבעות', '🫰', 'c', 'הסימן הכי מפורסם של K-pop'],
-  ['mic-pin', 'פין מיקרופון', '🎤', 'c', 'לנעוץ על התיק לפני הופעה'],
-  ['star-sticker', 'מדבקת כוכב זוהר', '⭐', 'c', 'זוהרת בחושך כמו לייטסטיק'],
-  ['butterfly-clip', 'קליפס פרפר', '🦋', 'c', 'האקססורי של שנות ה-2000'],
-  ['heart-scrunchie', 'גומיית שיער לב', '💗', 'c', 'בדיוק כמו בצילומי מאחורי הקלעים'],
-  ['strawberry-key', 'מחזיק מפתחות תות', '🍓', 'c', 'חמוד ברמות'],
-  ['bias-sticker', 'סטיקר "BIAS"', '💌', 'c', 'שכולם יידעו מי האהוב/ה עליך'],
-  ['mini-ticket', 'כרטיס הופעה מיני', '🎫', 'c', 'שורה ראשונה, כמובן'],
-  ['bunny-pin', 'פין ארנבון', '🐰', 'c', 'ארנבונים זה הכי K-pop'],
-  ['music-note', 'קליפס תו מוזיקלי', '🎵', 'c', 'לשמור את השיר קרוב'],
-  ['mini-cassette', 'קלטת מיני', '📼', 'r', 'עם הלהיטים של כל הזמנים'],
-  ['pink-headphones', 'אוזניות ורודות', '🎧', 'r', 'לשמוע את האלבום החדש ראשונים'],
-  ['rainbow-ring', 'טבעת קשת', '💍', 'r', 'בכל צבעי הלהקות'],
-  ['banana-milk', 'חלב בננה', '🍌', 'r', 'המשקה הכי קוריאני שיש'],
-  ['name-bracelet', 'צמיד חרוזים עם שם', '📿', 'r', 'להחליף עם חברים בהופעה'],
-  ['photo-sleeve', 'שרוול לפוטוקארד', '🖼️', 'r', 'שהקלפים יישארו מושלמים'],
-  ['cherry-earrings', 'עגילי דובדבן', '🍒', 'r', 'סטייל של קליפ קיצי'],
-  ['mini-lightstick', 'מחזיק מפתחות לייטסטיק', '🔦', 'e', 'מיני לייטסטיק שנדלק באמת'],
-  ['polaroid', 'מצלמת פולארויד', '📸', 'e', 'לצלם סלפי עם הביאס'],
-  ['gold-mic', 'מיקרופון זהב', '🏆', 'e', 'מקום ראשון בתוכנית המוזיקה!'],
-  ['stage-crown', 'כתר של מלכת הבמה', '👑', 'e', 'רק לאגדות'],
-  ['glitter-disc', 'דיסק כסף מנצנץ', '💿', 's', 'אלבום במהדורה מוגבלת — יש רק כמה בעולם'],
-  ['secret-star', 'כוכב סודי מנצנץ', '🌟', 's', 'הפריט הכי נדיר בחנות']
-];
-export const ITEM_BY_ID = Object.fromEntries(GACHA_ITEMS.map(([id, name, emoji, tier, line]) => [id, { id, name, emoji, tier, line }]));
+// Every band has its own set of surprises, made from the band's fandom, colors, hits and albums.
+const FANDOMS = {
+  bts: 'ARMY', bp: 'BLINK', skz: 'STAY', twice: 'ONCE', aespa: 'MY', ive: 'DIVE', enh: 'ENGENE', svt: 'CARAT',
+  illit: 'GLLIT', lsf: 'FEARNOT', txt: 'MOA', ateez: 'ATINY', idle: 'Neverland', bm: 'MONSTIEZ', nct127: 'NCTzen',
+  nctdream: 'NCTzen', exo: 'EXO-L', rv: 'ReVeluv', itzy: 'MIDZY', nmixx: 'NSWER', zb1: 'ZEROSE', treasure: 'Teume', kiiikiii: 'TiiiKiii'
+};
+export const GACHA_BANDS = GROUPS.filter((g) => !g.solo);
 
-export function rollCapsule() {
+export const GACHA_ITEMS = []; // { id, gid, band, color, name, emoji, tier, line }
+GACHA_BANDS.forEach((g) => {
+  const hit = (VIDEOS[g.id] || [])[0]?.[1];
+  const albums = (ALBUMS[g.id] || []).filter((a) => a[1]).sort((x, y) => y[1].localeCompare(x[1]));
+  const album = albums[0]?.[0];
+  const fan = FANDOMS[g.id];
+  // Latin names inside Hebrew text are isolated (⁦…⁩) so they don't flip around
+  const L = (t) => `\u2066${t}\u2069`;
+  const add = (key, name, emoji, tier, line) => GACHA_ITEMS.push({ id: `${g.id}-${key}`, gid: g.id, band: g.name, color: g.dot, name, emoji, tier, line });
+  add('sticker', `סטיקר ${L(`"I ♡ ${fan || g.name}"`)}`, '💌', 'c', fan ? `לכל ה-${fan} שבחוץ` : `לכל המעריצים של ${g.name}`);
+  add('pin', `פין בצבע של ${g.name}`, '📌', 'c', 'לנעוץ על התיק לפני ההופעה');
+  add('bracelet', `צמיד חרוזים ${g.name}`, '📿', 'c', `עם השם ${g.name} באותיות חרוזים`);
+  if (hit) add('key', `מחזיק מפתחות ${L(`"${hit}"`)}`, '🔑', 'r', `הלהיט של ${g.name} — תמיד איתך`);
+  add('photo', `תמונה ממוסגרת של ${g.name}`, '🖼️', 'r', 'למדף ליד המיטה');
+  if (album) add('album', `מיני אלבום ${L(`"${album}"`)}`, '💿', 'e', `האלבום של ${g.name}, בגודל כף יד`);
+  add('mic', `מיקרופון זהב של ${g.name}`, '🎤', 'e', 'מקום ראשון בתוכנית המוזיקה!');
+  add('vip', `כרטיס VIP להופעה של ${g.name}`, '🎟️', 's', 'שורה ראשונה, וירטואלית — הפריט הכי נדיר');
+});
+export const ITEM_BY_ID = Object.fromEntries(GACHA_ITEMS.map((i) => [i.id, i]));
+
+// gid = a band's machine, or null for the mixed machine
+export function rollCapsule(gid) {
   let x = Math.random() * 100;
   const tier = GACHA_TIERS.find((t) => (x -= t.chance) < 0) || GACHA_TIERS[0];
-  const pool = GACHA_ITEMS.filter((i) => i[3] === tier.id);
-  return ITEM_BY_ID[pool[Math.floor(Math.random() * pool.length)][0]];
+  const pool = GACHA_ITEMS.filter((i) => i.tier === tier.id && (!gid || i.gid === gid));
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 // Light sticks for the claw machine: original designs (shape + color), not copies of real ones

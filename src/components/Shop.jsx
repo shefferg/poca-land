@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { CAPSULE_COST, CLAW_COST, GACHA_TIERS, GACHA_ITEMS, ITEM_BY_ID, LIGHTSTICKS, LS_BY_ID } from '../shop.js';
+import { useEffect, useRef, useState } from 'react';
+import { CAPSULE_COST, CLAW_COST, GACHA_TIERS, GACHA_ITEMS, GACHA_BANDS, LIGHTSTICKS } from '../shop.js';
 
 const tierOf = (id) => GACHA_TIERS.find((t) => t.id === id);
 
@@ -46,7 +46,7 @@ function Capsule({ colors, size = 44, open, className }) {
   );
 }
 
-function GachaMachine({ game, onBuy }) {
+function GachaMachine({ game, onBuy, band, setBand }) {
   const [phase, setPhase] = useState('idle'); // idle → turning → dropped → opening → shown
   const [prize, setPrize] = useState(null);
   const timers = useRef([]);
@@ -56,7 +56,7 @@ function GachaMachine({ game, onBuy }) {
 
   const turn = () => {
     if (!can) return;
-    const r = onBuy();
+    const r = onBuy(band || null);
     if (!r) return;
     setPrize(r); setPhase('turning');
     later(() => setPhase('dropped'), 1300);
@@ -71,6 +71,13 @@ function GachaMachine({ game, onBuy }) {
   return (
     <div className="machine-card">
       <div className="machine-title"><span>מכונת גאצ'ה</span><b>{CAPSULE_COST} נק׳ לכדור</b></div>
+      <label className="band-pick">
+        <span>הפתעות של</span>
+        <select value={band} onChange={(e) => setBand(e.target.value)} disabled={phase === 'turning' || phase === 'dropped'}>
+          <option value="">כל הלהקות (מעורב)</option>
+          {GACHA_BANDS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
+      </label>
       <div className={`gacha ${phase === 'turning' ? 'shake' : ''}`}>
         <svg viewBox="0 0 260 400" className="gacha-svg" aria-hidden="true">
           <defs>
@@ -122,6 +129,7 @@ function GachaMachine({ game, onBuy }) {
             {phase === 'shown' && (
               <div className="prize-item">
                 <div className="prize-emoji">{prize.item.emoji}</div>
+                <div className="band-badge" style={{ background: prize.item.color }}>{prize.item.band}</div>
                 <div className="tag" style={{ background: tier.color, color: '#0E0C16' }}>{tier.label}{prize.isNew ? ' · חדש!' : ` · ×${prize.count}`}</div>
                 <h2>{prize.item.name}</h2>
                 <p className="note">{prize.item.line}</p>
@@ -249,14 +257,16 @@ function ClawMachine({ game, onPay, onWin }) {
 /* ---------- The shop page ---------- */
 export function Shop({ game, onCapsule, onClawPay, onClawWin }) {
   const items = game.gacha || {}, sticks = game.lightsticks || {};
-  const gotItems = GACHA_ITEMS.filter(([id]) => items[id]).length;
+  const gotItems = GACHA_ITEMS.filter((i) => items[i.id]).length;
+  const biasBand = game.biasKey && GACHA_BANDS.some((g) => game.biasKey.startsWith(g.id + '-')) ? game.biasKey.split('-')[0] : '';
+  const [band, setBand] = useState(biasBand);
+  const shelfBand = band || (GACHA_BANDS.find((g) => GACHA_ITEMS.some((i) => i.gid === g.id && items[i.id])) || GACHA_BANDS[0]).id;
   const gotSticks = LIGHTSTICKS.filter((l) => sticks[l.id]).length;
-  const byTier = useMemo(() => GACHA_TIERS.map((t) => ({ t, list: GACHA_ITEMS.filter((i) => i[3] === t.id) })), []);
   return (
     <div className="wrap shop">
       <div className="shop-sign"><span>✦</span> POCA SHOP <span>✦</span><small>חנות הגאצ'ה של POCA·LAND</small></div>
       <div className="machines">
-        <GachaMachine game={game} onBuy={onCapsule} />
+        <GachaMachine game={game} onBuy={onCapsule} band={band} setBand={setBand} />
         <ClawMachine game={game} onPay={onClawPay} onWin={onClawWin} />
       </div>
 
@@ -271,23 +281,26 @@ export function Shop({ game, onCapsule, onClawPay, onClawWin }) {
           </div>
         ))}
       </div>
-      {byTier.map(({ t, list }) => (
-        <div key={t.id}>
-          <div className="shelf-title"><i style={{ background: t.color }} /> {t.label}</div>
-          <div className="shelf">
-            {list.map(([id]) => {
-              const it = ITEM_BY_ID[id], n = items[id];
-              return (
-                <div key={id} className={`shelf-item ${n ? '' : 'missing'}`} title={n ? `${it.name} — ${it.line}` : 'עוד לא נמצא'} style={n ? { borderColor: t.color + '88' } : undefined}>
-                  <span className="emo">{n ? it.emoji : '?'}</span>
-                  <span>{n ? it.name : '???'}</span>
-                  {n > 1 && <b className="cnt">×{n}</b>}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ))}
+      <div className="shelf-title">ההפתעות לפי להקה</div>
+      <div className="chips band-chips">
+        {GACHA_BANDS.map((g) => {
+          const all = GACHA_ITEMS.filter((i) => i.gid === g.id), n = all.filter((i) => items[i.id]).length;
+          return <button key={g.id} className="chip soft" aria-pressed={shelfBand === g.id} onClick={() => setBand(g.id)}><span className="dot" style={{ background: g.dot }} />{g.name} <span className="n">{n}/{all.length}</span></button>;
+        })}
+      </div>
+      <div className="shelf">
+        {GACHA_ITEMS.filter((i) => i.gid === shelfBand).map((it) => {
+          const n = items[it.id], t = GACHA_TIERS.find((x) => x.id === it.tier);
+          return (
+            <div key={it.id} className={`shelf-item ${n ? '' : 'missing'}`} title={n ? `${it.name} — ${it.line}` : 'עוד לא נמצא'} style={n ? { borderColor: it.color } : undefined}>
+              <span className="emo">{n ? it.emoji : '?'}</span>
+              <span>{n ? it.name : '???'}</span>
+              <span className="tier-dot" style={{ color: t.color }}>{t.label}</span>
+              {n > 1 && <b className="cnt">×{n}</b>}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

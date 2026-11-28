@@ -416,3 +416,8 @@ div.cell:hover { transform: none; }
 .claw-controls { direction: ltr; }
 .prize-stage .big-cap { transition: opacity .5s, transform .6s; }
 .prize-stage.shown .big-cap { opacity: 0 !important; transform: scale(1.6) !important; }
+.band-pick { width: 100%; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.band-pick select { flex: 1; min-height: 42px; border-radius: 12px; background: var(--bg); color: var(--text); border: 1px solid var(--line2); padding: 0 10px; font: inherit; }
+.band-badge { padding: 3px 12px; border-radius: 99px; color: #0E0C16; font-weight: 800; font-size: 13px; }
+.band-chips { flex-wrap: wrap; margin-bottom: 8px; }
+.tier-dot { font-size: 10px; font-weight: 700; }

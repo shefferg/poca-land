@@ -92,7 +92,7 @@ export default function App() {
           </div>
         </header>
         {tab === 'shop' && <Shop game={game}
-          onCapsule={() => { const r = store.buyCapsule(ref.current); if (!r) return null; setGame(r.state); return r; }}
+          onCapsule={(gid) => { const r = store.buyCapsule(ref.current, gid); if (!r) return null; setGame(r.state); return r; }}
           onClawPay={() => { const s = store.payClaw(ref.current); if (!s) return false; setGame(s); return true; }}
           onClawWin={(id) => { const r = store.winLightstick(ref.current, id); setGame(r.state); return r; }} />}
         {tab === 'packs' && <Packs game={game} onPreview={previewPack} />}
