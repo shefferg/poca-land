@@ -4,7 +4,6 @@ import { shuffle } from '../store.js';
 import { Result, ExitButton } from './Common.jsx';
 import { LIVE_CARDS } from '../live.js';
 import { cardImage } from '../images.js';
-import { packImage } from '../packs.js';
 
 // A photo of the person (their least rare card with a photo), if there is one
 const photoOf = (mkey) => {
@@ -69,7 +68,7 @@ export function Who({ mult, award, track, onExit, onAgain }) {
       <div className="opts three">
         {q.opts.map((g) => {
           const cls = answered ? (g.id === q.gid ? 'right' : g.id === picked ? 'wrong' : 'faded') : '';
-          return <button key={g.id} className={`opt ${cls}`} style={{ justifyContent: 'center', fontWeight: 700 }} onClick={() => answer(g.id)}>{packImage(g.id) ? <img className="who-band" src={packImage(g.id).url} alt="" /> : <span className="dot" style={{ background: g.dot }} />}{g.name}</button>;
+          return <button key={g.id} className={`opt ${cls}`} style={{ justifyContent: 'center', fontWeight: 700 }} onClick={() => answer(g.id)}><span className="dot" style={{ background: g.dot }} />{g.name}</button>;
         })}
       </div>
       {answered && !res && <div style={{ textAlign: 'center', fontWeight: 700, color: st.ok ? 'var(--green)' : 'var(--pink2)' }}>
