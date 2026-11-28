@@ -699,3 +699,4 @@ div.cell:hover { transform: none; }
 .admin-pack img, .admin-pack .admin-vload { width: 130px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; flex: none; }
 .admin-pack input { max-width: 100%; font-size: 12px; }
 .admin-tabs button { font-size: 13px; }
+.pack-photo.n1 img { grid-area: 1 / 1; }

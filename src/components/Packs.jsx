@@ -2,6 +2,16 @@ import { PACK_COST, PITY } from '../data.js';
 import { LIVE_GROUPS, LIVE_CARDS } from '../live.js';
 import { Icon } from './Icons.jsx';
 import { packImage } from '../packs.js';
+import { cardImage } from '../images.js';
+
+// No band photo yet: a collage of the band's member cards that are already on the site (one photo per person, up to 4)
+function memberCollage(gid) {
+  const seen = new Set(), out = [];
+  [...LIVE_CARDS].filter((c) => c.gid === gid && c.mkey && cardImage(c.id)?.url).sort((a, b) => a.r - b.r).forEach((c) => {
+    if (!seen.has(c.mkey) && out.length < 4) { seen.add(c.mkey); out.push(cardImage(c.id)); }
+  });
+  return out;
+}
 
 // One pack per band (+ a general pack). Each pack gives one card you don't have yet — a surprise.
 export function Packs({ game, onPreview }) {
@@ -44,11 +54,12 @@ export function Packs({ game, onPreview }) {
 
 // The pack itself: the band's photo (or a mix of bands for the general pack) with a shiny wrapper
 export function PackArt({ gid, color, name, big }) {
-  const imgs = gid ? [packImage(gid)].filter(Boolean) : LIVE_GROUPS.map((g) => packImage(g.id)).filter(Boolean).slice(0, 4);
+  const band = gid && packImage(gid);
+  const imgs = gid ? (band ? [band] : memberCollage(gid)) : LIVE_GROUPS.map((g) => packImage(g.id)).filter(Boolean).slice(0, 4);
   return (
     <div className={`pack-wrap${big ? ' big' : ''}`} style={{ '--c': color }}>
       {imgs.length ? (
-        gid ? (
+        gid && band ? (
           // Whole band photo, never cropped: sharp in the middle, the same photo blurred behind it
           <div className="pack-photo one"><img className="bgblur" src={imgs[0].url} alt="" /><img className="whole" src={imgs[0].url} alt="" loading="lazy" /></div>
         ) : <div className={`pack-photo n${imgs.length}`}>{imgs.map((im) => <img key={im.url} src={im.url} alt="" loading="lazy" />)}</div>
