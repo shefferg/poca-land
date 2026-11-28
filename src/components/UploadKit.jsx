@@ -2,6 +2,18 @@ import { useState } from 'react';
 import JSZip from 'jszip';
 import { CARDS, EVENTS, EVENT_CARDS } from '../data.js';
 import existingCredits from '../cards/credits.json';
+import { guessCard } from '../match.js';
+import { hasImage } from '../images.js';
+
+// Resize photos so the site stays fast (max 840px tall, JPEG).
+async function shrink(file) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 840 / img.height, 600 / img.width * 1.4);
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
+}
 
 const ALL = CARDS.concat(EVENTS.flatMap((e) => EVENT_CARDS[e.id]));
 const label = (c) => `${c.member} · ${c.group} · ${c.vname}`;
@@ -13,11 +25,23 @@ export function UploadKit() {
   const [items, setItems] = useState([]); // { file, url, card, credit, license }
   const [busy, setBusy] = useState(false);
 
+  // Each file gets a card guessed from its name/folder; the user can change it.
   const add = (e) => {
-    const files = Array.from(e.target.files || []);
-    setItems((cur) => cur.concat(files.map((file) => ({ file, url: URL.createObjectURL(file), card: null, text: '', credit: '', license: '' }))));
+    const files = Array.from(e.target.files || []).filter((f) => /^(image|video)\//.test(f.type));
+    setItems((cur) => {
+      const taken = new Set(cur.filter((it) => it.card).map((it) => it.card.id));
+      ALL.forEach((c) => { if (hasImage(c.id)) taken.add(c.id); });
+      const added = files.map((file) => {
+        const g = guessCard(file.webkitRelativePath || file.name, taken);
+        if (g.card) taken.add(g.card.id);
+        return { file, url: URL.createObjectURL(file), card: g.card, text: g.card ? label(g.card) : '', why: g.card ? '' : g.why, credit: '', license: '' };
+      });
+      return cur.concat(added);
+    });
     e.target.value = '';
   };
+  const [allCredit, setAllCredit] = useState('');
+  const [allLicense, setAllLicense] = useState('');
   const update = (i, patch) => setItems((cur) => cur.map((it, k) => (k === i ? { ...it, ...patch } : it)));
   const remove = (i) => setItems((cur) => cur.filter((_, k) => k !== i));
   const ready = items.length > 0 && items.every((it) => it.card);
@@ -27,11 +51,13 @@ export function UploadKit() {
     setBusy(true);
     const zip = new JSZip();
     const credits = { ...existingCredits };
-    items.forEach((it) => {
-      const ext = (it.file.name.split('.').pop() || 'jpg').toLowerCase();
-      zip.file(`${it.card.id}.${ext}`, it.file);
-      if (it.credit || it.license) credits[it.card.id] = { credit: it.credit, license: it.license };
-    });
+    for (const it of items) {
+      const video = it.file.type.startsWith('video');
+      if (video) zip.file(`${it.card.id}.mp4`, it.file);
+      else zip.file(`${it.card.id}.jpg`, await shrink(it.file));
+      const credit = it.credit || allCredit, license = it.license || allLicense;
+      if (credit || license) credits[it.card.id] = { credit, license };
+    }
     zip.file('credits.json', JSON.stringify(credits, null, 2) + '\n');
     const blob = await zip.generateAsync({ type: 'blob' });
     const a = document.createElement('a');
@@ -45,14 +71,29 @@ export function UploadKit() {
       <h2 style={{ fontSize: 20 }}>הכנת תמונות להעלאה</h2>
       <ol className="note" style={{ fontSize: 14, margin: 0, paddingInlineStart: 18, lineHeight: 1.8 }}>
         <li>לחצי "בחירת תמונות" ובחרי תמונות מהמחשב או מהטלפון.</li>
-        <li>ליד כל תמונה כתבי את שם החבר ובחרי את הקלף מהרשימה.</li>
+        <li>הקלף לכל תמונה נבחר לבד לפי שם הקובץ. בדקי, ותקני אם צריך.</li>
         <li>לחצי "הורדת קובץ מוכן" — תקבלי קובץ zip. פתחי אותו.</li>
         <li>ב-GitHub, בתיקייה src/cards: Add file ← Upload files, גררי את כל הקבצים מתוך ה-zip ולחצי Commit changes.</li>
       </ol>
-      <label className="btn pink" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', cursor: 'pointer', position: 'relative' }}>
-        בחירת תמונות
-        <input type="file" accept="image/*,video/mp4" multiple onChange={add} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
-      </label>
+      <p className="note" style={{ fontSize: 14 }}>טיפ: תני לקבצים שמות פשוטים — <b>Felix.jpg</b>, <b>Felix הולו.jpg</b>, <b>Jimin כריסמס.jpg</b>, <b>3RACHA.jpg</b> — והקלף ייבחר לבד. אפשר גם תיקייה לכל להקה (למשל תיקייה בשם Stray Kids). סרטון mp4 הולך לקלף המיתי.</p>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <label className="btn pink" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', position: 'relative' }}>
+          בחירת תמונות
+          <input type="file" accept="image/*,video/mp4" multiple onChange={add} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
+        </label>
+        <label className="btn ghost" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', position: 'relative' }}>
+          בחירת תיקייה שלמה
+          <input type="file" webkitdirectory="" directory="" multiple onChange={add} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
+        </label>
+      </div>
+      {items.length > 1 && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span className="note">קרדיט לכל התמונות:</span>
+          <input placeholder="שם הצלם" value={allCredit} onChange={(e) => setAllCredit(e.target.value)} style={{ ...inp, width: 180 }} aria-label="קרדיט לכולן" />
+          <input placeholder="רישיון" value={allLicense} onChange={(e) => setAllLicense(e.target.value)} style={{ ...inp, width: 180 }} aria-label="רישיון לכולן" />
+        </div>
+      )}
+      {items.length > 0 && <p className="note">{items.filter((it) => it.card).length} מתוך {items.length} זוהו אוטומטית. בדקי שהכול נכון, ותקני מה שצריך.</p>}
       <datalist id="card-list">{ALL.map((c) => <option key={c.id} value={label(c)} />)}</datalist>
       {items.map((it, i) => {
         const dup = it.card && dupIds.has(it.card.id + (it.file.type.startsWith('video') ? 'v' : ''));
@@ -64,8 +105,8 @@ export function UploadKit() {
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
               <input list="card-list" placeholder="איזה קלף? התחילי להקליד שם, למשל Felix" value={it.text} aria-label="בחירת קלף" style={inp}
                 onChange={(e) => update(i, { text: e.target.value, card: BY_LABEL[e.target.value] || null })} />
-              {it.card ? <span className="note" style={{ color: 'var(--green)' }}>✓ יישמר בשם <code dir="ltr">{it.card.id}.{(it.file.name.split('.').pop() || 'jpg').toLowerCase()}</code></span>
-                : <span className="note">בחרי קלף מהרשימה שנפתחת</span>}
+              {it.card ? <span className="note" style={{ color: 'var(--green)' }}>✓ יישמר בשם <code dir="ltr">{it.card.id}.{it.file.type.startsWith('video') ? 'mp4' : 'jpg'}</code> · {label(it.card)}</span>
+                : <span className="note" style={{ color: 'var(--gold)' }}>{it.why ? `${it.why} — ` : ''}בחרי קלף מהרשימה שנפתחת</span>}
               {dup && <span className="note" style={{ color: 'var(--pink2)' }}>כבר בחרת את הקלף הזה לתמונה אחרת</span>}
               <div style={{ display: 'flex', gap: 6 }}>
                 <input placeholder="קרדיט (שם הצלם)" value={it.credit} onChange={(e) => update(i, { credit: e.target.value })} style={inp} aria-label="קרדיט" />
