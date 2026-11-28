@@ -26,6 +26,8 @@ export const GROUPS = [
       { id: 'zb1', name: 'ZEROBASEONE', hue: 230, dot: '#8FA8FF', m: ['Hanbin', 'Jiwoong', 'Matthew', 'Taerae', 'Gunwook'] },
       { id: 'treasure', name: 'TREASURE', hue: 200, dot: '#7FD0FF', m: ['Hyunsuk', 'Jihoon', 'Yoshi', 'Junkyu', 'Jaehyuk', 'Asahi', 'Doyoung', 'Haruto', 'Jeongwoo', 'Junghwan'] },
       { id: 'kiiikiii', name: 'KiiiKiii', hue: 330, dot: '#FFB3D9', m: ['Jiyu', 'Leesol', 'Sui', 'Haum', 'Kya'] },
+      { id: 'meovv', name: 'MEOVV', hue: 0, dot: '#E8E6F0', m: ['Sooin', 'Gawon', 'Anna', 'Narin', 'Ella'] },
+      { id: 'h2h', name: 'Hearts2Hearts', hue: 345, dot: '#FF8FB8', m: ['Jiwoo', 'Carmen', 'Yuha', 'Stella', 'Juun', 'A-na', 'Ian', 'Ye-on'] },
       { id: 'tuide', name: 'TUIDE', hue: 195, dot: '#5CD6E8', m: ['Seohee', 'Seoyeon', 'Elena', 'Jia', 'Saki', 'Seah', 'Yi Hani'] },
       { id: 'solo', name: 'סולו', solo: true, hue: 40, dot: '#FFE08A', m: ['IU', 'PSY', 'Taeyeon', 'Taemin', 'Sunmi', 'Zico'] }
     ];
@@ -75,6 +77,14 @@ export const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
 // [tag, question, [correct, wrong, wrong, wrong]]
 export const TRIVIA = [
+      ['MEOVV', 'לאיזו חברה שייכת MEOVV?', ['THE BLACK LABEL', 'YG Entertainment', 'SM Entertainment', 'HYBE']],
+      ['MEOVV', 'כמה חברות יש ב-MEOVV?', ['5', '4', '6', '7']],
+      ['MEOVV', 'מה שם הסינגל הראשון של MEOVV?', ['MEOW', 'HANDS UP', 'GO HARD', 'TOXIC CANDY']],
+      ['MEOVV', 'באיזו שנה ערכה MEOVV את הופעת הבכורה?', ['2024', '2023', '2025', '2022']],
+      ['Hearts2Hearts', 'לאיזו חברה שייכת Hearts2Hearts?', ['SM Entertainment', 'JYP Entertainment', 'HYBE', 'Starship Entertainment']],
+      ['Hearts2Hearts', 'כמה חברות יש ב-Hearts2Hearts?', ['8', '6', '7', '9']],
+      ['Hearts2Hearts', 'עם איזה שיר הופיעה Hearts2Hearts לראשונה?', ['The Chase', 'RUDE!', 'STYLE', 'FOCUS']],
+      ['Hearts2Hearts', 'מי המנהיגה של Hearts2Hearts?', ['Jiwoo', 'Carmen', 'Stella', 'Yuha']],
       ['TUIDE', 'לאיזה לייבל שייכת TUIDE?', ['ABD (של HYBE)', 'Starship Entertainment', 'JYP Entertainment', 'YG Entertainment']],
       ['TUIDE', 'כמה חברות יש ב-TUIDE?', ['7', '5', '6', '4']],
       ['TUIDE', 'מה שם המיני-אלבום הראשון של TUIDE?', ['TUNE & PLAY', 'SUN KISS', 'Uncut Gem', 'Super Real Me']],

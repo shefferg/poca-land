@@ -2075,6 +2075,22 @@ export const ALBUMS = {
    "긴 소원"
   ]
  ],
+ "meovv": [
+  [
+   "MEOW",
+   "2024",
+   "jpLHg-AsQV0",
+   "MEOW"
+  ]
+ ],
+ "h2h": [
+  [
+   "The Chase",
+   "2025",
+   "kxUA2wwYiME",
+   "The Chase"
+  ]
+ ],
  "tuide": [
   [
    "TUNE & PLAY",

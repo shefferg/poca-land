@@ -19,7 +19,7 @@ export const GACHA_TIERS = [
 const FANDOMS = {
   bts: 'ARMY', bp: 'BLINK', skz: 'STAY', twice: 'ONCE', aespa: 'MY', ive: 'DIVE', enh: 'ENGENE', svt: 'CARAT',
   illit: 'GLLIT', lsf: 'FEARNOT', txt: 'MOA', ateez: 'ATINY', idle: 'Neverland', bm: 'MONSTIEZ', nct127: 'NCTzen',
-  nctdream: 'NCTzen', exo: 'EXO-L', rv: 'ReVeluv', itzy: 'MIDZY', nmixx: 'NSWER', zb1: 'ZEROSE', treasure: 'Teume', kiiikiii: 'TiiiKiii'
+  nctdream: 'NCTzen', exo: 'EXO-L', rv: 'ReVeluv', itzy: 'MIDZY', nmixx: 'NSWER', zb1: 'ZEROSE', treasure: 'Teume', kiiikiii: 'TiiiKiii', meovv: 'PAWMPAWM', h2h: 'S2U'
 };
 export const GACHA_BANDS = GROUPS.filter((g) => !g.solo);
 
@@ -63,7 +63,7 @@ const LS_COLORS = {
   ateez: ['#FF8A3D', '#151218', '#FF8A3D'], idle: ['#FF5C8A', '#F4F2FA', '#B497FF'], bm: ['#FF3D5A', '#151218', '#FF3D5A'],
   nct127: ['#C9FF4A', '#151218', '#C9FF4A'], nctdream: ['#B8F28A', '#F4F2FA', '#7FE8A8'], exo: ['#E8E5F2', '#C9C4D9', '#B9C7D8'],
   rv: ['#FF7A85', '#F4F2FA', '#FFB3A8'], itzy: ['#FF5FD2', '#151218', '#FF5FD2'], nmixx: ['#6BE8D2', '#F4F2FA', '#6BB6E8'],
-  zb1: ['#8FA8FF', '#F4F2FA', '#C9D4FF'], treasure: ['#7FD0FF', '#F4F2FA', '#4AA8FF'], kiiikiii: ['#FFB3D9', '#F4F2FA', '#C9A6FF'], tuide: ['#5CD6E8', '#F4F2FA', '#2F8FD8']
+  zb1: ['#8FA8FF', '#F4F2FA', '#C9D4FF'], treasure: ['#7FD0FF', '#F4F2FA', '#4AA8FF'], kiiikiii: ['#FFB3D9', '#F4F2FA', '#C9A6FF'], tuide: ['#5CD6E8', '#F4F2FA', '#2F8FD8'], meovv: ['#F4F2FA', '#1C1A24', '#B8B4C8'], h2h: ['#FF8FB8', '#F4F2FA', '#FFD1E3']
 };
 export const LIGHTSTICKS = GACHA_BANDS.map((g, i) => {
   const [color, handle, accent] = LS_COLORS[g.id] || [g.dot, '#2A2638', g.dot];
