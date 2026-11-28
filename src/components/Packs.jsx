@@ -16,7 +16,7 @@ export function Packs({ game, onPreview }) {
   );
   return (
     <div className="wrap">
-      <p className="note" style={{ fontSize: 14, marginBottom: 12 }}>בוחרים להקה, קונים חבילה ב-{PACK_COST} נק׳ — ומקבלים קלף הפתעה שעוד אין לך. הכי נדירים: <b style={{ color: '#FF6BE8' }}>קלפי קליפ</b>, שבהם הקליף של הלהקה מתנגן על הקלף.</p>
+      <p className="note" style={{ fontSize: 14, marginBottom: 12 }}>בוחרים להקה, קונים חבילה ב-{PACK_COST} נק׳ — ומקבלים קלף הפתעה שעוד אין לך. הכי נדירים: <b style={{ color: '#FF6BE8' }}>קלפי קליפ</b> — קלפים שזזים.</p>
       {!can && <div className="warn">חסרות לך {PACK_COST - game.points} נקודות לחבילה — שחק/י במשחקים כדי לצבור.</div>}
       <div className="packs">
         {packs.map((p) => {

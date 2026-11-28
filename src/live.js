@@ -6,7 +6,9 @@ import { VIDEOS } from './videos.js';
 import { hasImage } from './images.js';
 
 const PHOTO_CARDS = CARDS.filter((c) => hasImage(c.id));
-const CLIPS_PER_ARTIST = 2;
+// Clip cards from YouTube are off: the moving cards now come from short videos we upload
+// (src/cards/<card id>.mp4 on a member's 'קליפ' card). Set to 2 to bring the YouTube ones back.
+const CLIPS_PER_ARTIST = 0;
 const R = RARITIES[4];
 
 export const CLIP_CARDS = [];
