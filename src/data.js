@@ -39,7 +39,7 @@ export const RARITIES = [
 
 export const VERSIONS = [
   { name: 'רשמי', r: 0 }, { name: 'מאחורי הקלעים', r: 0 }, { name: 'סלפי', r: 0 },
-  { name: 'על הבמה', r: 1 }, { name: 'קונספט', r: 1 }, { name: 'הולו', r: 2 }, { name: 'חתימה', r: 3 }, { name: 'אגיו', r: 4 }
+  { name: 'על הבמה', r: 1 }, { name: 'קונספט', r: 1 }, { name: 'הולו', r: 2 }, { name: 'אגדי', r: 3 }, { name: 'אגיו', r: 4 }
 ];
 
 export const PACK_COST = 300;
