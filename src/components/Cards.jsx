@@ -1,3 +1,4 @@
+import { VIDEOS } from '../videos.js';
 import { useState } from 'react';
 import { RARITIES } from '../data.js';
 import { cardImage } from '../images.js';
@@ -46,8 +47,16 @@ export function CardMini({ card, owned, onOpen, showName, static: isStatic }) {
 }
 
 // Big card view: flip, holo shine for rare+ cards, craft for missing cards.
+// The clip that goes with a card: the band's MVs (or the soloist's), a different one per card number.
+function clipFor(card) {
+  const list = VIDEOS[card.gid === 'solo' ? card.mkey.replace(/^ev-[^-]+-/, '') : card.gid] || [];
+  return list.length ? list[(card.num || 1) % list.length] : null;
+}
+
 export function CardModal({ card, game, badge, onClose, onCraft }) {
   const [flipped, setFlipped] = useState(false);
+  const [clip, setClip] = useState(false);
+  const video = clipFor(card);
   const [tilt, setTilt] = useState({ x: 50, y: 50 });
   const owned = !!game.owned[card.id];
   const img = owned && cardImage(card.id);
@@ -63,6 +72,13 @@ export function CardModal({ card, game, badge, onClose, onCraft }) {
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label={card.member}>
       {badge && <div className="badge" style={{ background: badge.color }}>{badge.text}</div>}
+      {clip && video ? (
+        <div className="modal-clip">
+          <iframe src={`https://www.youtube-nocookie.com/embed/${video[0]}?autoplay=1&rel=0&playsinline=1`} title={`${card.group} – ${video[1]}`}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          <div className="note" style={{ padding: '8px 12px' }}><b dir="ltr" style={{ color: 'var(--text)' }}>{video[1]}</b> · {card.group === 'סולו' ? card.member : card.group}</div>
+        </div>
+      ) : (
       <div className="flipwrap" onPointerMove={move} onPointerLeave={() => setTilt({ x: 50, y: 50 })}>
         <div className="flipper" style={{ transform: `rotateY(${ry}deg) rotateX(${rx}deg)` }}>
           <div className={`face big${mythic && owned ? ' mythic' : ''}`} style={{ borderColor: card.rc, background: card.bg }}>
@@ -84,9 +100,11 @@ export function CardModal({ card, game, badge, onClose, onCraft }) {
           </div>
         </div>
       </div>
+      )}
       <div className="actions">
+        {video && <button className="btn pink" onClick={() => setClip(!clip)}>{clip ? 'חזרה לקלף' : '▶ לצפייה בקליפ'}</button>}
         {owned
-          ? <button className="btn light" onClick={() => setFlipped(!flipped)}>הפוך קלף</button>
+          ? !clip && <button className="btn light" onClick={() => setFlipped(!flipped)}>הפוך קלף</button>
           : card.event
             ? <span className="note" style={{ alignSelf: 'center', fontSize: 14 }}>זמין רק בחבילות האירוע</span>
             : <button className="btn violet" disabled={game.dust < cost} onClick={() => onCraft(card)}>צור קלף · {cost} אבקה</button>}

@@ -228,3 +228,15 @@ div.cell:hover { transform: none; }
 .vid-thumb.on .vid-img { outline-color: var(--pink); }
 .vid-thumb b { font-size: 14px; }
 .vid-play { position: absolute; bottom: 8px; inset-inline-start: 8px; min-width: 34px; height: 26px; padding: 0 8px; border-radius: 8px; background: #FF0033; color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.modal-clip { width: min(640px, 94vw); border-radius: 16px; overflow: hidden; background: var(--panel); }
+.modal-clip iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.albums { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.album { padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; display: flex; flex-direction: column; gap: 4px; text-decoration: none; }
+.album b { font-size: 14px; line-height: 1.3; }
+.album .note { font-size: 12px; display: inline-flex; gap: 4px; align-items: center; }
+.album-img { position: relative; display: block; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--panel); outline: 2px solid transparent; transition: outline-color .2s, transform .2s; }
+.album-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.album:hover .album-img, .album:focus-visible .album-img { transform: translateY(-2px); }
+.album.on .album-img { outline-color: var(--pink); }
+.album .year { position: absolute; top: 8px; inset-inline-end: 8px; padding: 2px 8px; border-radius: 8px; background: rgba(10,8,18,.8); font-size: 12px; font-weight: 700; }
+.disc { position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle, var(--bg) 0 12%, color-mix(in srgb, var(--c) 70%, #000) 13% 15%, #1b1726 16% 100%); box-shadow: 0 0 0 1px var(--line2), inset 0 0 0 6px #15121f; }

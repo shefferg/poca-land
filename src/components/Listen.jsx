@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ARTISTS, VIDEOS } from '../videos.js';
+import { ALBUMS } from '../albums.js';
 import { Icon } from './Icons.jsx';
 
 // Official music videos, played with YouTube's own embedded player (youtube-nocookie).
@@ -12,12 +13,14 @@ export function Listen({ game }) {
     return a ? a.key : ARTISTS[0].key;
   })();
   const [key, setKey] = useState(start);
-  const [idx, setIdx] = useState(0);
+  const [cur, setCur] = useState(null); // [id, title] picked from the clips or the albums
   const [auto, setAuto] = useState(false);
   const a = ARTISTS.find((x) => x.key === key);
   const vids = VIDEOS[key] || [];
-  const [id, title] = vids[Math.min(idx, vids.length - 1)] || [];
-  const choose = (k) => { setKey(k); setIdx(0); setAuto(false); };
+  const albums = (ALBUMS[key] || []).slice().sort((x, y) => (y[1] || '0').localeCompare(x[1] || '0'));
+  const [id, title] = cur || vids[0] || [];
+  const choose = (k) => { setKey(k); setCur(null); setAuto(false); };
+  const play = (v, t) => { setCur([v, t]); setAuto(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const q = encodeURIComponent(a.name);
   return (
     <div className="wrap">
@@ -51,12 +54,12 @@ export function Listen({ game }) {
         </section>
       )}
 
-      {vids.length > 1 && (
+      {vids.length > 0 && (
         <>
-          <h3 className="vid-title">עוד קליפים של {a.name}</h3>
+          <h3 className="vid-title">הלהיטים של {a.name}</h3>
           <div className="vids">
             {vids.map(([vid, t], i) => (
-              <button key={vid} className={`vid-thumb${vid === id ? ' on' : ''}`} onClick={() => { setIdx(i); setAuto(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              <button key={vid} className={`vid-thumb${vid === id ? ' on' : ''}`} onClick={() => play(vid, t)}
                 aria-label={`הפעלת ${t}`} aria-current={vid === id}>
                 <span className="vid-img">
                   <img src={`https://i.ytimg.com/vi/${vid}/mqdefault.jpg`} alt="" loading="lazy" />
@@ -65,6 +68,28 @@ export function Listen({ game }) {
                 <b dir="ltr">{t}</b>
               </button>
             ))}
+          </div>
+        </>
+      )}
+
+      {albums.length > 0 && (
+        <>
+          <h3 className="vid-title">כל האלבומים <span className="note">{albums.length} · מהחדש לישן</span></h3>
+          <div className="albums">
+            {albums.map(([t, y, v, song]) => (v ? (
+              <button key={t} className={`album${v === id ? ' on' : ''}`} onClick={() => play(v, song || t)} aria-label={`${t}, ${y} — הפעלת הקליפ`}>
+                <span className="album-img"><img src={`https://i.ytimg.com/vi/${v}/mqdefault.jpg`} alt="" loading="lazy" /><span className="year">{y}</span>
+                  <span className="vid-play" aria-hidden="true">{v === id ? 'מתנגן' : <svg width="18" height="18" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>}</span></span>
+                <b dir="auto">{t}</b>
+                {song && <span className="note" dir="auto">♪ {song}</span>}
+              </button>
+            ) : (
+              <a key={t} className="album empty" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(a.name + ' ' + t)}`} target="_blank" rel="noopener noreferrer">
+                <span className="album-img"><span className="disc" style={{ '--c': a.dot }} /><span className="year">{y}</span></span>
+                <b dir="auto">{t}</b>
+                <span className="note">חיפוש ביוטיוב <Icon.external /></span>
+              </a>
+            )))}
           </div>
         </>
       )}
