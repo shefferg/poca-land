@@ -81,7 +81,7 @@ export default function App() {
       <main className="main">
         <header className="wrap header">
           <div>
-            <div className="sub">{game.bias ? `הביאס האולטימטיבי: ${game.bias}` : 'שלום, מעריץ/ה'}</div>
+            {game.bias && <div className="sub">הביאס האולטימטיבי: {game.bias}</div>}
             <h1>{cur.title}</h1>
           </div>
           <div className="pills">
