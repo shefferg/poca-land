@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { UPLOAD_URL } from '../config.js';
 import { RARITIES, VERSIONS } from '../data.js';
 import { hasImage, mediaIds, cardImage } from '../images.js';
+import { LIVE_CARDS } from '../live.js';
 
 // Admin mode: approve or reject cards people sent to the site. The password is checked by the upload worker.
 const KEY = 'pocaland-admin';
@@ -55,6 +56,10 @@ export function Admin({ onClose }) {
   const [busy, setBusy] = useState({});
   const [loading, setLoading] = useState(false);
   const [rar, setRar] = useState({}); // chosen rarity per upload
+  const [tab, setTab] = useState('pending'); // pending | site
+  const [q, setQ] = useState('');
+  const [gone, setGone] = useState({}); // cards deleted in this session
+  const [askDel, setAskDel] = useState(null);
   const [same, setSame] = useState({}); // pr → id of a card on the site that looks the same
   useEffect(() => { (list || []).forEach((it) => { if (same[it.pr] === undefined && !/\.(mp4|webm)$/.test(it.image)) { setSame((x) => ({ ...x, [it.pr]: null })); findSame(it.image).then((id) => setSame((x) => ({ ...x, [it.pr]: id || false }))); } }); }, [list]); // eslint-disable-line
   const [at, setAt] = useState('');
@@ -77,6 +82,13 @@ export function Admin({ onClose }) {
     } catch (e) { setMsg(e.code === 'rarity-full' ? 'אין מקום פנוי בנדירות הזאת לחבר/ה הזה/ו — בחרו נדירות אחרת.' : 'הפעולה נכשלה. נסו שוב.'); }
     setBusy((b) => { const n = { ...b }; delete n[item.pr]; return n; });
   };
+  const del = async (c) => {
+    setBusy((b) => ({ ...b, [c.id]: 'del' }));
+    try { await call('delete', pw, { id: c.id }); setGone((g) => ({ ...g, [c.id]: true })); setMsg(`🗑 ${c.member} (${c.vname}) נמחק — ייעלם מהאתר בעוד כ-2 דקות.`); }
+    catch (e) { setMsg('המחיקה נכשלה. נסו שוב.'); }
+    setBusy((b) => { const n = { ...b }; delete n[c.id]; return n; }); setAskDel(null);
+  };
+  const siteCards = LIVE_CARDS.filter((c) => !c.clip && cardImage(c.id) && !gone[c.id] && (!q || `${c.member} ${c.group} ${c.id}`.toLowerCase().includes(q.toLowerCase())));
   const logout = () => { try { sessionStorage.removeItem(KEY); } catch (e) { /* */ } setPw(''); setOk(false); setList(null); };
 
   return (
@@ -91,6 +103,31 @@ export function Admin({ onClose }) {
           </form>
         ) : (
           <>
+            <div className="seg site-up-kind admin-tabs">
+              <button className={tab === 'pending' ? 'on' : ''} onClick={() => setTab('pending')}>מחכים לאישור{list?.length ? ` (${list.length})` : ''}</button>
+              <button className={tab === 'site' ? 'on' : ''} onClick={() => setTab('site')}>קלפים באתר</button>
+            </div>
+            {tab === 'site' ? (
+              <>
+                <input className="admin-search" placeholder="חיפוש לפי שם או להקה…" value={q} onChange={(e) => setQ(e.target.value)} />
+                {msg && <p className="note">{msg}</p>}
+                <div className="admin-grid">
+                  {siteCards.map((c) => {
+                    const im = cardImage(c.id);
+                    return (
+                      <div key={c.id} className="admin-card">
+                        {im.videoUrl && !im.url ? <video src={im.videoUrl} muted loop autoPlay playsInline /> : <img src={im.url} alt="" loading="lazy" />}
+                        <b dir="auto">{c.member}</b>
+                        <small style={{ color: c.rc }}>{c.rarityLabel}</small>
+                        {askDel === c.id
+                          ? <span className="admin-del-ask"><button className="btn pink" disabled={!!busy[c.id]} onClick={() => del(c)}>{busy[c.id] ? '…' : 'כן, למחוק'}</button><button className="btn ghost" onClick={() => setAskDel(null)}>לא</button></span>
+                          : <button className="btn ghost admin-del" onClick={() => setAskDel(c.id)}>🗑 מחיקה</button>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (<>
             <div className="admin-head">
               <span>{list?.length ? `${list.length} קלפים מחכים לאישור` : 'אין קלפים שמחכים לאישור 🎉'}</span>
               <span><button className="btn ghost" disabled={loading} onClick={() => load()}>{loading ? 'מרענן…' : '🔄 רענון'}</button> <button className="btn ghost" onClick={logout}>יציאה</button></span>
@@ -130,6 +167,7 @@ export function Admin({ onClose }) {
                 </div>
               ))}
             </div>
+            </>)}
           </>
         )}
       </div>

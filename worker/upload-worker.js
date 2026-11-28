@@ -77,6 +77,20 @@ export default {
           await gh(`/git/refs/heads/${info.head.ref}`, { method: 'DELETE' });
           return out({ ok: true });
         }
+        if (action === 'delete') {
+          // remove a card that's already on the site (its photo/video and credit file)
+          const { id } = await req.json();
+          if (!/^([a-z0-9]+-\d{1,2}-\d|aegyo-[a-z0-9]+-\d{1,2})$/.test(String(id))) return out({ error: 'bad-id' }, 400);
+          const ls = await gh(`/contents/src/cards?ref=${BRANCH}`);
+          if (!ls.ok) return out({ error: 'github', status: ls.status }, 502);
+          const files = (await ls.json()).filter((x) => x.name.startsWith(`${id}.`));
+          if (!files.length) return out({ error: 'not-found' }, 404);
+          for (const fl of files) {
+            const d = await gh(`/contents/src/cards/${fl.name}`, { method: 'DELETE', body: JSON.stringify({ message: `Remove card ${id} (admin)`, sha: fl.sha, branch: BRANCH }) });
+            if (!d.ok) return out({ error: 'delete-failed', status: d.status }, 502);
+          }
+          return out({ ok: true });
+        }
         return out({ error: 'bad-action' }, 400);
       }
       if (req.method !== 'POST') return out({ ok: true, hello: 'POCA·LAND upload worker is running' });

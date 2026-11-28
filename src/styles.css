@@ -686,3 +686,12 @@ div.cell:hover { transform: none; }
 .admin-r select option { color: #fff; }
 .admin-vload { width: 100px; aspect-ratio: 5 / 7; border-radius: 10px; background: #000; display: grid; place-items: center; font-size: 11px; flex: none; }
 .admin-dup { color: #FFC94D; font-weight: 800; opacity: 1 !important; }
+.admin-tabs { margin: 6px 0 10px; }
+.admin-search { width: 100%; margin-bottom: 8px; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.admin-card { display: flex; flex-direction: column; gap: 3px; align-items: stretch; font-size: 12px; }
+.admin-card img, .admin-card video { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 10px; background: #000; }
+.admin-card b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-del { font-size: 12px; padding: 4px 6px; min-height: 0; }
+.admin-del-ask { display: flex; gap: 4px; }
+.admin-del-ask .btn { font-size: 11px; padding: 4px 6px; min-height: 0; flex: 1; }
