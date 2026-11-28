@@ -26,7 +26,7 @@ Pushing to `main` builds and deploys to GitHub Pages via `.github/workflows/depl
 
 ## Content
 - Groups, members, rarities and trivia: `src/data.js`
-- Card images: `src/images.js` — put files in `public/cards/` and add an entry per card id.
+- Card images: drop files into `src/cards/` named after the card id (e.g. `bts-4-0.jpg`); credits go in `src/cards/credits.json`. Open the site with `?cards` for a searchable list of every card id.
   Card id = `<group>-<member index>-<version index>`, e.g. `bts-4-0` = Jimin, official.
   Versions: 0 official, 1 behind the scenes, 2 selfie, 3 stage, 4 concept, 5 holo, 6 signed, 7 mythic (moving — can take a `video`).
   Group cards: `grp-<group>-<n>` (0 = whole group, then the units listed in `UNITS`).
