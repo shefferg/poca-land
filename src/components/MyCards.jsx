@@ -1,3 +1,5 @@
+import { SiteUpload } from './SiteUpload.jsx';
+import { UPLOAD_URL } from '../config.js';
 import { useEffect, useState } from 'react';
 import { GROUPS, RARITIES } from '../data.js';
 import { listMyCards, saveMyCard, deleteMyCard, cardImageFrom } from '../mycards.js';
@@ -78,6 +80,7 @@ async function exportCard(c) {
 }
 
 export function MyCards() {
+  const [up, setUp] = useState(null);
   const [cards, setCards] = useState([]);
   const [making, setMaking] = useState(false);
   const [open, setOpen] = useState(null);
@@ -99,12 +102,14 @@ export function MyCards() {
           </button>
         )}
       </div>
+      {UPLOAD_URL && <button className="btn ghost site-up-btn" onClick={() => setUp({})}>📤 הוספת קלף לאתר — לכולם</button>}
+      {up && <SiteUpload initialImage={up.image} initialName={up.name} initialGroup={up.group} onClose={() => { setUp(null); setOpen(null); }} />}
       {making && <Maker onClose={() => setMaking(false)} onDone={() => { setMaking(false); reload(); }} />}
       {open && (
         <div className="overlay" role="dialog" aria-modal="true" aria-label={open.name}>
           <div className="flipwrap"><MyCardFace card={open} big /></div>
           <div className="actions">
-            <button className="btn pink" onClick={() => exportCard(open)}>📤 שליחה להוספה לאתר</button>
+            <button className="btn pink" onClick={() => (UPLOAD_URL ? setUp({ image: open.image, name: open.name, group: open.group }) : exportCard(open))}>📤 שליחה להוספה לאתר</button>
             <button className="btn ghost" onClick={async () => { if (confirm('למחוק את הקלף?')) { await deleteMyCard(open.id); setOpen(null); reload(); } }}>מחיקה</button>
             <button className="btn light" onClick={() => setOpen(null)}>סגור</button>
           </div>

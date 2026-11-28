@@ -1,0 +1,70 @@
+// POCA·LAND upload worker (Cloudflare Workers).
+// Receives a card photo from the site and opens a Pull Request on GitHub that adds it to src/cards.
+// Nothing goes live until the site owner merges the Pull Request.
+// Needs one secret: GITHUB_TOKEN (fine-grained token, only for this repo: Contents + Pull requests = Read and write).
+const REPO = 'shefferg/poca-land';
+const BRANCH = 'main';
+const ORIGINS = ['https://shefferg.github.io', 'http://localhost:4173', 'http://localhost:5173'];
+const SLOTS = [0, 1, 2, 3, 4, 5, 6]; // card versions a photo can fill (7 is the video-only aegyo card)
+const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const looksLikeImage = (b) => (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50) || (b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50);
+
+export default {
+  async fetch(req, env) {
+    const origin = req.headers.get('Origin') || '';
+    const cors = { 'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0], 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+    const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    if (req.method !== 'POST') return out({ ok: true, hello: 'POCA·LAND upload worker is running' });
+    if (!env.GITHUB_TOKEN) return out({ error: 'no-token' }, 500);
+    try {
+      const f = await req.formData();
+      if (f.get('website')) return out({ ok: true }); // bots fill the hidden field
+      const gid = String(f.get('gid') || ''), mi = String(f.get('mi') || ''), img = f.get('image');
+      if (!/^[a-z0-9]{1,20}$/.test(gid) || !/^\d{1,2}$/.test(mi)) return out({ error: 'bad-member' }, 400);
+      if (!img || typeof img === 'string') return out({ error: 'no-image' }, 400);
+      const ext = TYPES[img.type];
+      if (!ext) return out({ error: 'bad-type' }, 400);
+      if (img.size > 3_000_000) return out({ error: 'too-big' }, 400);
+      const bytes = new Uint8Array(await img.arrayBuffer());
+      if (!looksLikeImage(bytes)) return out({ error: 'bad-type' }, 400);
+      const clean = (k, n) => String(f.get(k) || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+      const member = clean('member', 40), group = clean('group', 40), credit = clean('credit', 200), by = clean('by', 40);
+
+      const gh = (path, opt = {}) => fetch(`https://api.github.com/repos/${REPO}${path}`, {
+        ...opt, headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'User-Agent': 'poca-land-upload', Accept: 'application/vnd.github+json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }
+      });
+      // Which versions of this member already have a photo (on the site, or waiting for approval)?
+      const ls = await gh(`/contents/src/cards?ref=${BRANCH}`);
+      if (!ls.ok) return out({ error: 'github', step: 'list', status: ls.status }, 502);
+      const taken = new Set((await ls.json()).map((x) => x.name.replace(/\.[^.]+$/, '')));
+      const open = await gh('/pulls?state=open&per_page=100');
+      if (open.ok) (await open.json()).forEach((p) => { if (p.head?.ref?.startsWith('upload/')) taken.add(p.head.ref.slice(7)); });
+      const j = SLOTS.find((n) => !taken.has(`${gid}-${mi}-${n}`));
+      if (j === undefined) return out({ error: 'full' }, 409);
+      const id = `${gid}-${mi}-${j}`, branch = `upload/${id}`;
+
+      const head = await (await gh(`/git/ref/heads/${BRANCH}`)).json();
+      let mk = await gh('/git/refs', { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: head.object.sha }) });
+      if (mk.status === 422) mk = await gh(`/git/refs/heads/${branch}`, { method: 'PATCH', body: JSON.stringify({ sha: head.object.sha, force: true }) }); // left over from a rejected upload
+      if (!mk.ok) return out({ error: 'github', step: 'branch', status: mk.status }, 502);
+      const put = await gh(`/contents/src/cards/${id}.${ext}`, { method: 'PUT', body: JSON.stringify({ message: `New card photo: ${member} (${group})`, content: b64(bytes), branch }) });
+      if (!put.ok) return out({ error: 'github', step: 'file', status: put.status }, 502);
+      if (credit) {
+        const json = new TextEncoder().encode(JSON.stringify({ credit, license: '' }, null, 2));
+        await gh(`/contents/src/cards/${id}.credit.json`, { method: 'PUT', body: JSON.stringify({ message: `Credit for ${id}`, content: b64(json), branch }) });
+      }
+      const raw = `https://raw.githubusercontent.com/${REPO}/${branch}/src/cards/${id}.${ext}`;
+      const pr = await gh('/pulls', { method: 'POST', body: JSON.stringify({
+        title: `קלף חדש: ${member} (${group})`, head: branch, base: BRANCH,
+        body: `**${member}** · ${group} · קלף \`${id}\`\n${by ? `הועלה על ידי: ${by}\n` : ''}${credit ? `קרדיט: ${credit}\n` : ''}\n<img src="${raw}" width="300">\n\nלאישור: Merge pull request. לדחייה: Close pull request.`
+      }) });
+      if (!pr.ok) return out({ error: 'github', step: 'pr', status: pr.status }, 502);
+      return out({ ok: true, id });
+    } catch (e) {
+      return out({ error: 'server' }, 500);
+    }
+  }
+};

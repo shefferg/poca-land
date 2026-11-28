@@ -3,7 +3,11 @@
 // Mythic cards can also have a looping video with the same name (".mp4").
 // Credits and licenses live in src/cards/credits.json and show on the card back.
 // The "?cards" page on the site lists every card id and which ones have images.
-import credits from './cards/credits.json';
+import baseCredits from './cards/credits.json';
+// Uploaded cards bring their credit in a file next to the photo: src/cards/<card id>.credit.json
+const extra = import.meta.glob('./cards/*.credit.json', { eager: true, import: 'default' });
+const credits = { ...baseCredits };
+for (const [path, c] of Object.entries(extra)) credits[path.split('/').pop().replace('.credit.json', '')] = c;
 
 const files = import.meta.glob('./cards/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP,mp4,MP4}', { eager: true, query: '?url', import: 'default' });
 

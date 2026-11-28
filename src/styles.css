@@ -657,3 +657,11 @@ div.cell:hover { transform: none; }
 .real-meter { top: 10px; inset-inline-end: auto; right: 10px; }
 .real-controls { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
 @media (max-width: 640px) { .real-stage { grid-template-columns: 1fr; } }
+.site-up { max-width: 520px; }
+.site-up-row { display: flex; gap: 12px; align-items: flex-start; }
+.site-up-prev { width: 110px; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 10px; flex: none; background: rgba(255,255,255,.06); display: grid; place-items: center; font-size: 30px; }
+.site-up-fields { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.site-up-fields select, .site-up-fields input { width: 100%; }
+.site-up .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.ok-msg { color: var(--green); font-weight: 700; }
+.site-up-btn { margin-top: 10px; }
