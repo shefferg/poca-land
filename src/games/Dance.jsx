@@ -126,6 +126,7 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
   const [cam, setCam] = useState(false);
   const [camMsg, setCamMsg] = useState('');
   const [tracker, setTracker] = useState(null); // the pose model, once loaded
+  const tRef = useRef(null), camRef = useRef(false); tRef.current = tracker; camRef.current = cam;
   const video = useRef(null), canvas = useRef(null), stream = useRef(null);
   const ac = useRef(null), g = useRef(null), raf = useRef(), live = useRef({ arms: null, match: 0, lm: null, lastT: 0 });
   const [band, setBand] = useState(ARTISTS[0].key);
@@ -167,7 +168,7 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
     const x = c.getContext('2d');
     x.shadowBlur = 0; x.drawImage(v, 0, 0, c.width, c.height);
     L.frames = (L.frames || 0) + 1;
-    if (!tracker) return;
+    const tracker = tRef.current; if (!tracker) return;
     let lm = null;
     try { lm = tracker.detectForVideo(v, now).landmarks?.[0] || null; } catch (e) { return; }
     const prev = L.arms; L.lm = lm; L.arms = armsFromLandmarks(lm);
@@ -202,6 +203,7 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
       const s2 = g.current, b = nowBeat(), spb = 60 / s2.r.bpm, L = live.current;
       if (s2.synth) while (s2.next < s2.beats * 2 && (s2.next / 2) * spb < b * spb + 0.15) { s2.synth(Math.floor(s2.next / 2), s2.t0 + (s2.next / 2) * spb, s2.next % 2 === 1); s2.next++; }
       trackFrame();
+      if (!s2.scored && camRef.current && tRef.current) s2.scored = true;
       if (s2.scored && b >= INTRO_BEATS) {
         // compare with the dancer now and a moment ago (people follow a little behind)
         const m = Math.max(matchScore(L.arms, poseAt(s2.r, s2.starts, b).pose), matchScore(L.arms, poseAt(s2.r, s2.starts, b - 0.35).pose));
@@ -250,8 +252,13 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
           {tracker && L.lm && phase === 'pick' && <span className="cam-note ok">רואים אותך! ✓</span>}
           {!L.frames && <span className="cam-note top">מחכה לתמונה מהמצלמה…</span>}
         </div>
-      ) : null}
-      <button className="cam-btn" onClick={toggleCam}>{cam ? '✕ כיבוי מצלמה' : '📷 מצלמה + ניקוד'}</button>
+      ) : (
+        <button className="cam-view cam-empty" onClick={toggleCam}>
+          <b>📷</b><span>כאן תופיע המצלמה שלך</span><em>לחצו כאן להדלקה</em>
+          {camMsg && <small className="cam-err">{camMsg}</small>}
+        </button>
+      )}
+      {cam && <button className="cam-btn" onClick={toggleCam}>✕ כיבוי מצלמה</button>}
     </div>
   );
 
@@ -305,10 +312,10 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
           <span className="stat">{prog > 0 ? `${prog}%` : 'מוכנים?'}</span>
         </div>
       </div>
-      <div className={`dance-stage ${cam ? 'split' : ''}`} style={{ '--c': r.color }}>
+      <div className="dance-stage split" style={{ '--c': r.color }}>
         <div className="dance-floor" style={{ backgroundPositionX: `${-b * 20}px` }} />
         <div className="dance-spot" style={{ opacity: 0.5 + Math.abs(Math.sin(b * Math.PI)) * 0.5 }} />
-        <div className="dance-main"><Figure pose={pose} color={r.color} size={cam ? 160 : 200} /></div>
+        <div className="dance-main"><Figure pose={pose} color={r.color} size={160} /></div>
         {camPanel(false)}
         {s.scored && b >= INTRO_BEATS && (
           <div className="match-meter"><span>התאמה</span><div><i style={{ height: `${Math.round(L.match * 100)}%`, background: L.match >= 0.6 ? '#8EF0B0' : L.match >= 0.42 ? '#FFC94D' : '#FF5C9E' }} /></div></div>

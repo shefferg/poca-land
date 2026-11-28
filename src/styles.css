@@ -636,3 +636,9 @@ div.cell:hover { transform: none; }
 .dance-stage.split .match-meter { top: auto; bottom: 64px; inset-inline-start: auto; inset-inline-end: 14px; }
 .cam-note.top { top: 8px; bottom: auto; }
 .cam-view canvas { z-index: 1; }
+.cam-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 2px dashed var(--c, #FF5C9E) !important; background: rgba(255,255,255,.04) !important; color: var(--text, #fff); cursor: pointer; font: inherit; padding: 12px; text-align: center; }
+.cam-empty b { font-size: 40px; }
+.cam-empty span { font-weight: 800; font-size: 15px; }
+.cam-empty em { font-style: normal; font-size: 13px; padding: 6px 14px; border-radius: 999px; background: var(--c, #FF5C9E); color: #14111d; font-weight: 800; }
+.cam-empty:hover em { filter: brightness(1.1); }
+.cam-err { color: #FFB4B4; font-size: 12px; font-weight: 700; line-height: 1.4; max-width: 300px; }
