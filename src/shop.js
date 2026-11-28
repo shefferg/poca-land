@@ -5,7 +5,7 @@ import { VIDEOS } from './videos.js';
 import { ALBUMS } from './albums.js';
 
 export const CAPSULE_COST = 50;
-export const CLAW_COST = 100;
+export const CLAW_COST = 50;
 
 // Capsule rarities: chance (%) and colors of the capsule
 export const GACHA_TIERS = [
@@ -54,8 +54,19 @@ export function rollCapsule(gid) {
 // Light sticks for the claw machine: one per band, in the band's color, with its name.
 // Original designs made for the site — not copies of the official light sticks.
 const SHAPES = ['heart', 'star', 'ball', 'crown', 'moon', 'diamond', 'cloud', 'bolt'];
-export const LIGHTSTICKS = GACHA_BANDS.map((g, i) => ({
-  id: `ls-${g.id}`, gid: g.id, band: g.name, name: `לייטסטיק ${g.name}`, shape: SHAPES[i % SHAPES.length], color: g.dot,
-  fan: FANDOMS[g.id]
-}));
+// Colors close to each band's light stick / fandom colors: [head, handle, accent]
+const LS_COLORS = {
+  bts: ['#B497FF', '#E8E5F2', '#8A5CF6'], bp: ['#FF5C9E', '#151218', '#FF5C9E'], skz: ['#F4F2FA', '#151218', '#E0242F'],
+  twice: ['#FFB98A', '#F4F2FA', '#FF4FA0'], aespa: ['#C7B9FF', '#D9DCE6', '#8EF0E0'], ive: ['#FF4D6D', '#F4F2FA', '#FF4D6D'],
+  enh: ['#FF7A45', '#151218', '#FF7A45'], svt: ['#F7CAC9', '#F4F2FA', '#92A8D1'], cortis: ['#C6F27A', '#151218', '#C6F27A'],
+  illit: ['#FFC2E2', '#F4F2FA', '#B5E3FF'], lsf: ['#9BC3FF', '#F4F2FA', '#C7D9FF'], txt: ['#7FD3FF', '#F4F2FA', '#4AA8FF'],
+  ateez: ['#FF8A3D', '#151218', '#FF8A3D'], idle: ['#FF5C8A', '#F4F2FA', '#B497FF'], bm: ['#FF3D5A', '#151218', '#FF3D5A'],
+  nct127: ['#C9FF4A', '#151218', '#C9FF4A'], nctdream: ['#B8F28A', '#F4F2FA', '#7FE8A8'], exo: ['#E8E5F2', '#C9C4D9', '#B9C7D8'],
+  rv: ['#FF7A85', '#F4F2FA', '#FFB3A8'], itzy: ['#FF5FD2', '#151218', '#FF5FD2'], nmixx: ['#6BE8D2', '#F4F2FA', '#6BB6E8'],
+  zb1: ['#8FA8FF', '#F4F2FA', '#C9D4FF'], treasure: ['#7FD0FF', '#F4F2FA', '#4AA8FF'], kiiikiii: ['#FFB3D9', '#F4F2FA', '#C9A6FF']
+};
+export const LIGHTSTICKS = GACHA_BANDS.map((g, i) => {
+  const [color, handle, accent] = LS_COLORS[g.id] || [g.dot, '#2A2638', g.dot];
+  return { id: `ls-${g.id}`, gid: g.id, band: g.name, name: `לייטסטיק ${g.name}`, shape: SHAPES[i % SHAPES.length], color, handle, accent, fan: FANDOMS[g.id] };
+});
 export const LS_BY_ID = Object.fromEntries(LIGHTSTICKS.map((l) => [l.id, l]));
