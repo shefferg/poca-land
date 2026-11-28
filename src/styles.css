@@ -677,3 +677,10 @@ div.cell:hover { transform: none; }
 .admin-btns { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
 .admin-link { margin: 18px 0 8px; font-size: 13px; opacity: .8; }
 .admin-box, .site-up { background: #17141f; border: 1px solid rgba(255,255,255,.12); border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.admin-item video { width: 100px; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 10px; flex: none; background: #000; }
+.site-up-kind { display: flex; gap: 6px; }
+.site-up-kind button { flex: 1; padding: 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.site-up-kind button.on { background: var(--pink, #FF5C9E); color: #14111d; border-color: transparent; }
+.admin-r { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.admin-r select { padding: 4px 8px; border-radius: 8px; background: #1d1a2b; border: 1px solid rgba(255,255,255,.2); font: inherit; font-weight: 800; }
+.admin-r select option { color: #fff; }

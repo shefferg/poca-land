@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { UPLOAD_URL } from '../config.js';
+import { RARITIES, VERSIONS } from '../data.js';
+import { hasImage } from '../images.js';
 
 // Admin mode: approve or reject cards people sent to the site. The password is checked by the upload worker.
 const KEY = 'pocaland-admin';
+const RSLOTS = [0, 1, 2, 3].map((r) => VERSIONS.map((v, j) => (v.r === r && j < 7 ? j : -1)).filter((j) => j >= 0));
+const slotOf = (id) => { const m = /^([a-z0-9]+)-(\d+)-(\d)$/.exec(id || ''); return m ? { base: `${m[1]}-${m[2]}`, j: +m[3] } : null; };
 const call = async (action, pw, body) => {
   const r = await fetch(`${UPLOAD_URL}?action=${action}`, { method: body ? 'POST' : 'GET', headers: { 'X-Admin-Password': pw, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -18,6 +22,7 @@ export function Admin({ onClose }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState({});
   const [loading, setLoading] = useState(false);
+  const [rar, setRar] = useState({}); // chosen rarity per upload
   const [at, setAt] = useState('');
 
   const load = async (p = pw) => {
@@ -32,10 +37,10 @@ export function Admin({ onClose }) {
   const act = async (item, action) => {
     setBusy((b) => ({ ...b, [item.pr]: action }));
     try {
-      await call(action, pw, { pr: item.pr });
+      await call(action, pw, { pr: item.pr, ...(action === 'approve' && rar[item.pr] != null ? { rarity: rar[item.pr] } : {}) });
       setList((l) => l.filter((x) => x.pr !== item.pr));
       setMsg(action === 'approve' ? `✓ ${item.member || item.id} אושר/ה — יופיע באתר בעוד כ-2 דקות (אחרי רענון).` : `✕ ${item.member || item.id} נדחה/תה.`);
-    } catch (e) { setMsg('הפעולה נכשלה. נסו שוב.'); }
+    } catch (e) { setMsg(e.code === 'rarity-full' ? 'אין מקום פנוי בנדירות הזאת לחבר/ה הזה/ו — בחרו נדירות אחרת.' : 'הפעולה נכשלה. נסו שוב.'); }
     setBusy((b) => { const n = { ...b }; delete n[item.pr]; return n; });
   };
   const logout = () => { try { sessionStorage.removeItem(KEY); } catch (e) { /* */ } setPw(''); setOk(false); setList(null); };
@@ -61,12 +66,27 @@ export function Admin({ onClose }) {
             <div className="admin-list">
               {list?.map((it) => (
                 <div key={it.pr} className="admin-item">
-                  <img src={it.image} alt="" />
+                  {it.video || /\.mp4$/.test(it.image) ? <video src={it.image} autoPlay loop muted playsInline controls /> : <img src={it.image} alt="" />}
                   <div className="admin-info">
                     <b dir="auto">{it.member || it.title}</b>
                     <span dir="auto">{it.group}</span>
                     <small>קלף {it.id}{it.by ? ` · מאת ${it.by}` : ''}</small>
                     {it.credit && <small dir="auto">קרדיט: {it.credit}</small>}
+                    {(() => {
+                      const sl = slotOf(it.id);
+                      if (!sl || sl.j === 7) return <small className="admin-r" style={{ color: RARITIES[4].color }}>נדירות: {RARITIES[4].label} (סרטון)</small>;
+                      const cur = VERSIONS[sl.j].r, val = rar[it.pr] ?? cur;
+                      return (
+                        <label className="admin-r">נדירות:
+                          <select value={val} onChange={(e) => setRar((x) => ({ ...x, [it.pr]: +e.target.value }))} style={{ color: RARITIES[val].color }}>
+                            {[0, 1, 2, 3].map((r) => {
+                              const free = r === cur || RSLOTS[r].some((j) => !hasImage(`${sl.base}-${j}`));
+                              return <option key={r} value={r} disabled={!free}>{RARITIES[r].label}{free ? '' : ' (מלא)'}</option>;
+                            })}
+                          </select>
+                        </label>
+                      );
+                    })()}
                     <div className="admin-btns">
                       <button className="btn pink" disabled={!!busy[it.pr]} onClick={() => act(it, 'approve')}>{busy[it.pr] === 'approve' ? '…' : '✓ אישור'}</button>
                       <button className="btn ghost" disabled={!!busy[it.pr]} onClick={() => act(it, 'reject')}>{busy[it.pr] === 'reject' ? '…' : '✕ דחייה'}</button>

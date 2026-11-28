@@ -6,7 +6,8 @@
 const REPO = 'shefferg/poca-land';
 const BRANCH = 'main';
 const ORIGINS = ['https://shefferg.github.io', 'http://localhost:4173', 'http://localhost:5173'];
-const SLOTS = [0, 1, 2, 3, 4, 5, 6]; // card versions a photo can fill (7 is the video-only aegyo card)
+const SLOTS = [0, 1, 2, 3, 4, 5, 6];
+const RARITY_SLOTS = { 0: [0, 1, 2], 1: [3, 4], 2: [5], 3: [6] }; // רגיל, נדיר, נדיר מאוד, אגדי (must match VERSIONS in src/data.js) // card versions a photo can fill (7 is the video-only aegyo card)
 const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
 const safeEqual = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
@@ -42,10 +43,31 @@ export default {
           return out({ ok: true, list });
         }
         if (action === 'approve' || action === 'reject') {
-          const { pr } = await req.json();
+          const { pr, rarity } = await req.json();
           if (!Number.isInteger(pr)) return out({ error: 'bad-pr' }, 400);
           const info = await (await gh(`/pulls/${pr}`)).json();
           if (!info?.head?.ref?.startsWith('upload/')) return out({ error: 'not-upload' }, 400);
+          if (action === 'approve' && RARITY_SLOTS[rarity]) {
+            // move the photo to a free card slot of the chosen rarity before merging
+            const ref = info.head.ref, cur = ref.slice(7), mm = /^([a-z0-9]+)-(\d+)-(\d)$/.exec(cur);
+            if (mm && !RARITY_SLOTS[rarity].includes(+mm[3])) {
+              const ls = await (await gh(`/contents/src/cards?ref=${BRANCH}`)).json();
+              const taken = new Set(ls.map((x) => x.name.replace(/\.[^.]+$/, '')));
+              const others = await (await gh('/pulls?state=open&per_page=100')).json();
+              others.forEach((p) => { if (p.number !== pr && p.head?.ref?.startsWith('upload/')) taken.add(p.head.ref.slice(7)); });
+              const j = RARITY_SLOTS[rarity].find((n) => !taken.has(`${mm[1]}-${mm[2]}-${n}`));
+              if (j === undefined) return out({ error: 'rarity-full' }, 409);
+              const nid = `${mm[1]}-${mm[2]}-${j}`;
+              const files = (await (await gh(`/contents/src/cards?ref=${encodeURIComponent(ref)}`)).json()).filter((x) => x.name.startsWith(`${cur}.`));
+              for (const fl of files) {
+                const full = await (await gh(`/contents/src/cards/${fl.name}?ref=${encodeURIComponent(ref)}`)).json();
+                const newName = nid + fl.name.slice(cur.length);
+                const put = await gh(`/contents/src/cards/${newName}`, { method: 'PUT', body: `{"message":"Card ${cur} becomes ${nid}","branch":${JSON.stringify(ref)},"content":"${(full.content || '').replace(/\s/g, '')}"}` });
+                if (!put.ok) return out({ error: 'move-failed', status: put.status }, 502);
+                await gh(`/contents/src/cards/${fl.name}`, { method: 'DELETE', body: JSON.stringify({ message: `Card ${cur} becomes ${nid}`, sha: full.sha, branch: ref }) });
+              }
+            }
+          }
           if (action === 'approve') {
             const m = await gh(`/pulls/${pr}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash' }) });
             if (!m.ok) return out({ error: 'merge-failed', status: m.status }, 502);
@@ -60,32 +82,50 @@ export default {
       if (req.method !== 'POST') return out({ ok: true, hello: 'POCA·LAND upload worker is running' });
       const f = await req.formData();
       if (f.get('website')) return out({ ok: true }); // bots fill the hidden field
-      const gid = String(f.get('gid') || ''), mi = String(f.get('mi') || ''), img = f.get('image');
-      if (!/^[a-z0-9]{1,20}$/.test(gid) || !/^\d{1,2}$/.test(mi)) return out({ error: 'bad-member' }, 400);
-      if (!img || typeof img === 'string') return out({ error: 'no-image' }, 400);
-      const ext = TYPES[img.type];
-      if (!ext) return out({ error: 'bad-type' }, 400);
-      if (img.size > 3_000_000) return out({ error: 'too-big' }, 400);
-      const bytes = new Uint8Array(await img.arrayBuffer());
-      if (!looksLikeImage(bytes)) return out({ error: 'bad-type' }, 400);
+      const isVideo = f.get('kind') === 'video';
+      const gid = String(f.get('gid') || ''), mi = String(f.get('mi') || '');
+      if (!/^[a-z0-9]{1,20}$/.test(gid) || !(/^\d{1,2}$/.test(mi) || (isVideo && mi === 'band'))) return out({ error: 'bad-member' }, 400);
       const clean = (k, n) => String(f.get(k) || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
       const member = clean('member', 40), group = clean('group', 40), credit = clean('credit', 200), by = clean('by', 40);
+      let ext, content;
+      if (isVideo) {
+        // The browser sends the video already as base64, so the worker only passes it on (keeps it within the free plan's CPU limit)
+        content = String(f.get('b64') || '').replace(/[^A-Za-z0-9+/=]/g, '');
+        if (content.length > 21_000_000) return out({ error: 'too-big' }, 400);
+        const head = atob(content.slice(0, 32));
+        if (!/ftyp|moov|wide|mdat/.test(head.slice(4, 8))) return out({ error: 'bad-type' }, 400);
+        ext = 'mp4';
+      } else {
+        const img = f.get('image');
+        if (!img || typeof img === 'string') return out({ error: 'no-image' }, 400);
+        ext = TYPES[img.type];
+        if (!ext) return out({ error: 'bad-type' }, 400);
+        if (img.size > 3_000_000) return out({ error: 'too-big' }, 400);
+        const bytes = new Uint8Array(await img.arrayBuffer());
+        if (!looksLikeImage(bytes)) return out({ error: 'bad-type' }, 400);
+        content = b64(bytes);
+      }
 
-      // Which versions of this member already have a photo (on the site, or waiting for approval)?
+      // Which card slots already have media (on the site, or waiting for approval)?
       const ls = await gh(`/contents/src/cards?ref=${BRANCH}`);
       if (!ls.ok) return out({ error: 'github', step: 'list', status: ls.status }, 502);
       const taken = new Set((await ls.json()).map((x) => x.name.replace(/\.[^.]+$/, '')));
       const open = await gh('/pulls?state=open&per_page=100');
       if (open.ok) (await open.json()).forEach((p) => { if (p.head?.ref?.startsWith('upload/')) taken.add(p.head.ref.slice(7)); });
-      const j = SLOTS.find((n) => !taken.has(`${gid}-${mi}-${n}`));
-      if (j === undefined) return out({ error: 'full' }, 409);
-      const id = `${gid}-${mi}-${j}`, branch = `upload/${id}`;
+      let id;
+      if (isVideo && mi === 'band') { for (let n = 0; n < 50 && !id; n++) if (!taken.has(`aegyo-${gid}-${n}`)) id = `aegyo-${gid}-${n}`; }
+      else if (isVideo) { if (!taken.has(`${gid}-${mi}-7`)) id = `${gid}-${mi}-7`; } // a member's aegyo card
+      else { const j = SLOTS.find((n) => !taken.has(`${gid}-${mi}-${n}`)); if (j !== undefined) id = `${gid}-${mi}-${j}`; }
+      if (!id) return out({ error: 'full' }, 409);
+      const branch = `upload/${id}`;
 
       const head = await (await gh(`/git/ref/heads/${BRANCH}`)).json();
       let mk = await gh('/git/refs', { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: head.object.sha }) });
       if (mk.status === 422) mk = await gh(`/git/refs/heads/${branch}`, { method: 'PATCH', body: JSON.stringify({ sha: head.object.sha, force: true }) }); // left over from a rejected upload
       if (!mk.ok) return out({ error: 'github', step: 'branch', status: mk.status }, 502);
-      const put = await gh(`/contents/src/cards/${id}.${ext}`, { method: 'PUT', body: JSON.stringify({ message: `New card photo: ${member} (${group})`, content: b64(bytes), branch }) });
+      // built by hand so a big video isn't copied through JSON.stringify
+      const body = `{"message":${JSON.stringify(`New card ${isVideo ? 'video' : 'photo'}: ${member} (${group})`)},"branch":${JSON.stringify(branch)},"content":"${content}"}`;
+      const put = await gh(`/contents/src/cards/${id}.${ext}`, { method: 'PUT', body });
       if (!put.ok) return out({ error: 'github', step: 'file', status: put.status }, 502);
       if (credit) {
         const json = new TextEncoder().encode(JSON.stringify({ credit, license: '' }, null, 2));
@@ -93,8 +133,8 @@ export default {
       }
       const raw = `https://raw.githubusercontent.com/${REPO}/${branch}/src/cards/${id}.${ext}`;
       const pr = await gh('/pulls', { method: 'POST', body: JSON.stringify({
-        title: `קלף חדש: ${member} (${group})`, head: branch, base: BRANCH,
-        body: `**${member}** · ${group} · קלף \`${id}\`\n${by ? `הועלה על ידי: ${by}\n` : ''}${credit ? `קרדיט: ${credit}\n` : ''}\n<img src="${raw}" width="300">\n\nמאשרים או דוחים במצב מנהל באתר.\n<!--poca ${JSON.stringify({ member, group, credit, by, ext })}-->`
+        title: `${isVideo ? 'סרטון אגיו' : 'קלף חדש'}: ${member} (${group})`, head: branch, base: BRANCH,
+        body: `**${member}** · ${group} · קלף \`${id}\`\n${by ? `הועלה על ידי: ${by}\n` : ''}${credit ? `קרדיט: ${credit}\n` : ''}\n${isVideo ? `[▶ הסרטון](${raw})` : `<img src="${raw}" width="300">`}\n\nמאשרים או דוחים במצב מנהל באתר.\n<!--poca ${JSON.stringify({ member, group, credit, by, ext, video: isVideo })}-->`
       }) });
       if (!pr.ok) return out({ error: 'github', step: 'pr', status: pr.status }, 502);
       return out({ ok: true, id });
