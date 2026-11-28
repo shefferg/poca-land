@@ -29,11 +29,11 @@ export const GROUPS = [
     ];
 
 export const RARITIES = [
-  { label: 'רגיל', color: '#8A8AA3', weight: 55, dust: 5, craft: 30, price: 150 },
-  { label: 'נדיר', color: '#3DD9FF', weight: 28, dust: 15, craft: 80, price: 300 },
-  { label: 'נדיר מאוד', color: '#B98CFF', weight: 12, dust: 40, craft: 200, price: 600 },
-  { label: 'אגדי', color: '#FFC94D', weight: 4, dust: 100, craft: 600, price: 1200 },
-  { label: 'קליפ', color: '#FF6BE8', weight: 1, dust: 250, craft: 1500, price: 2500, animated: true }
+  { label: 'רגיל', color: '#8A8AA3', weight: 50, dust: 5, craft: 30, price: 150 },
+  { label: 'נדיר', color: '#3DD9FF', weight: 30, dust: 15, craft: 80, price: 300 },
+  { label: 'נדיר מאוד', color: '#B98CFF', weight: 14, dust: 40, craft: 200, price: 600 },
+  { label: 'אגדי', color: '#FFC94D', weight: 5.5, dust: 100, craft: 600, price: 1200 },
+  { label: 'קליפ', color: '#FF6BE8', weight: 0.5, dust: 250, craft: 1500, price: 2500, animated: true }
 ];
 
 export const VERSIONS = [
@@ -42,7 +42,7 @@ export const VERSIONS = [
 ];
 
 export const PACK_COST = 300;
-export const PITY = { veryRare: 10, legendary: 40, mythic: 100 };
+export const PITY = { veryRare: 10, legendary: 40, mythic: 150 };
 export const DECAY = [1, 0.8, 0.6, 0.4, 0.2];
 
 export const CARDS = [];

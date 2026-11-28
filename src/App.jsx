@@ -38,16 +38,16 @@ export default function App() {
   const award = useCallback((g, raw) => { const r = store.award(ref.current, g, raw); setGame(r.state); return r; }, [setGame]);
 
   const [preview, setPreview] = useState(null);
+  const [albumStart, setAlbumStart] = useState(null);
   const previewPack = (gid, name, color) => {
     const pool = LIVE_CARDS.filter((c) => !gid || c.gid === gid);
-    setPreview({ gid, title: name, color, priceLabel: `${PACK_COST} נק׳`,
-      sections: RARITIES.map((r, i) => ({ label: r.label, color: r.color, odds: `${r.weight}%`, cards: pool.filter((c) => c.r === i) })).filter((x) => x.cards.length) });
+    setPreview({ gid, title: name, color, priceLabel: `${PACK_COST} נק׳` });
   };
   const openPack = () => {
     const r = store.openPack(ref.current, preview.gid);
     if (!r) return;
     setGame(r.state); setPreview(null);
-    setModal({ card: r.card, badge: { text: r.card.kind === 'clip' ? 'קלף קליפ! הנדיר ביותר 🎬' : `קלף חדש · ${r.card.rarityLabel}!`, color: r.card.rc } });
+    setModal({ card: r.card, surprise: true, badge: { text: r.card.kind === 'clip' ? 'קלף קליפ! הנדיר ביותר 🎬' : `קלף חדש · ${r.card.rarityLabel}!`, color: r.card.rc } });
   };
   const previewLeft = preview && LIVE_CARDS.filter((c) => (!preview.gid || c.gid === preview.gid) && !game.owned[c.id]).length;
   const buy = (card) => {
@@ -59,7 +59,7 @@ export default function App() {
     <nav className={cls} aria-label="ניווט ראשי">
       {cls === 'sidenav' && <div className="logo">POCA<span style={{ color: 'var(--pink)' }}>·</span>LAND</div>}
       {TABS.map((t) => (
-        <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); window.scrollTo(0, 0); }}>
+        <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); setAlbumStart(null); window.scrollTo(0, 0); }}>
           <span style={{ position: 'relative', display: 'inline-flex' }}><t.icon />{t.id === 'events' && hasEvent && <span className="badge-dot" style={{ position: 'absolute', top: -2, insetInlineEnd: -4 }} />}</span><span>{t.label}</span>
         </button>
       ))}
@@ -81,14 +81,14 @@ export default function App() {
           </div>
         </header>
         {tab === 'packs' && <Packs game={game} onPreview={previewPack} />}
-        {tab === 'album' && <Album game={game} onOpen={(card) => setModal({ card })} onPacks={() => setTab('packs')} />}
+        {tab === 'album' && <Album key={albumStart || 'a'} start={albumStart} game={game} onOpen={(card) => setModal({ card })} onPacks={() => setTab('packs')} onToggleBias={(k) => setGame(store.toggleBias(ref.current, k))} />}
         {tab === 'games' && <Games game={game} mult={mult} award={award} track={track} />}
         {tab === 'events' && <Events game={game} onClaim={(ev, m) => setGame(store.claimMission(ref.current, ev, m))} onOpenCard={(card) => setModal({ card })} />}
         {tab === 'listen' && <Listen game={game} />}
       </main>
       {nav('bottomnav')}
-      {modal && <CardModal key={modal.card.id + (modal.badge?.text || '')} card={modal.card} badge={modal.badge} game={game} onClose={() => setModal(null)} onBuy={buy} onPack={(gid) => { setModal(null); setTab('packs'); const g = LIVE_GROUPS.find((x) => x.id === gid); if (g) previewPack(g.id, g.name, g.dot); }} />}
-      {preview && <PackPreview {...preview} owned={game.owned} canBuy={game.points >= PACK_COST && previewLeft > 0} missing={previewLeft === 0 ? 'יש לך כבר את כל הקלפים בחבילה הזו!' : `חסרות לך ${PACK_COST - game.points} נקודות — שחק/י במשחקים כדי לצבור.`} onBuy={openPack} onClose={() => setPreview(null)} />}
+      {modal && <CardModal key={modal.card.id + (modal.badge?.text || '')} card={modal.card} badge={modal.badge} surprise={modal.surprise} game={game} onClose={() => setModal(null)} onBuy={buy} onPack={(gid) => { setModal(null); setTab('packs'); const g = LIVE_GROUPS.find((x) => x.id === gid); if (g) previewPack(g.id, g.name, g.dot); }} />}
+      {preview && <PackPreview {...preview} left={previewLeft} onGallery={() => { setPreview(null); setAlbumStart('gallery'); setTab('album'); }} canBuy={game.points >= PACK_COST && previewLeft > 0} missing={previewLeft === 0 ? 'יש לך כבר את כל הקלפים בחבילה הזו!' : `חסרות לך ${PACK_COST - game.points} נקודות — שחק/י במשחקים כדי לצבור.`} onBuy={openPack} onClose={() => setPreview(null)} />}
       {help && <Help onClose={() => setHelp(false)} />}
     </div>
   );

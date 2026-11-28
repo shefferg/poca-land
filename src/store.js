@@ -70,10 +70,18 @@ export function openPack(s, gid) {
   // Only cards you don't have yet, so every pack is a new surprise
   const pool = LIVE_CARDS.filter((c) => (!gid || c.gid === gid) && !s.owned[c.id]);
   if (!pool.length) return null;
-  // Rolled rarity, or the nearest rarity that has cards with photos (lower first, then higher)
-  let rr = pickRarity(s);
+  // Rarity by its chance, among the rarities you can still get from this pack; the pity counters force a rarity when due
   const has = (r) => pool.some((c) => c.r === r);
-  if (!has(rr)) { let r = rr; while (r >= 0 && !has(r)) r--; if (r < 0) { r = rr; while (!has(r)) r++; } rr = r; }
+  let rr = null;
+  if ((s.pity.m || 0) + 1 >= PITY.mythic && has(4)) rr = 4;
+  else if (s.pity.l + 1 >= PITY.legendary && has(3)) rr = 3;
+  else if (s.pity.v + 1 >= PITY.veryRare && [2, 3, 4].some(has)) rr = [2, 3, 4].filter(has)[0];
+  if (rr === null) {
+    const avail = RARITIES.map((r, i) => (has(i) ? r.weight : 0));
+    let x = Math.random() * avail.reduce((a, b) => a + b, 0);
+    rr = avail.findIndex((w) => (x -= w) < 0 && w > 0);
+    if (rr < 0) rr = avail.findIndex((w) => w > 0);
+  }
   const tier = pool.filter((c) => c.r === rr);
   const card = tier[Math.floor(Math.random() * tier.length)];
   const dup = !!s.owned[card.id], gain = dup ? RARITIES[rr].dust : 0;

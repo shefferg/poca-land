@@ -1,46 +1,42 @@
 import { useEffect } from 'react';
-import { CardMini } from './Cards.jsx';
+import { RARITIES } from '../data.js';
+import { packOdds, pct } from '../live.js';
 import { Icon } from './Icons.jsx';
 
-// Shows what a pack can give before buying it.
-// sections: [{ label, color, odds, cards }]
-export function PackPreview({ title, color, priceLabel, sections, owned, canBuy, missing, onBuy, onClose }) {
+// Buying a pack: only the chances are shown — which card you get is a surprise.
+export function PackPreview({ gid, title, color, priceLabel, canBuy, missing, left, onBuy, onGallery, onClose }) {
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
-  const all = sections.flatMap((s) => s.cards);
-  const have = all.filter((c) => owned[c.id]).length;
+  const odds = packOdds(gid);
   return (
     <div className="sheet-bg" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="sheet">
+      <div className="sheet" style={{ maxHeight: 'unset' }}>
         <div className="sheet-head">
           <div className="bar">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span className="pack-art-sm" style={{ borderColor: color, background: color + '22' }}><Icon.packs width="18" height="18" style={{ color }} /></span>
-              <div><h2 style={{ fontSize: 20 }}>{title}</h2><div className="note">{have}/{all.length} מהקלפים בחבילה כבר באוסף שלך</div></div>
-            </div>
+            <h2 style={{ fontSize: 20 }}>{title}</h2>
             <button className="iconbtn" aria-label="סגור" onClick={onClose}><Icon.close /></button>
           </div>
         </div>
-        <div className="sheet-body">
-          <p className="note" style={{ fontSize: 13 }}>כל חבילה נותנת קלף הפתעה אחד מהרשימה — תמיד קלף שעוד אין לך.</p>
-          {sections.map((s) => (
-            <section key={s.label}>
-              <div className="section-head">
-                <span className="name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="dot" style={{ background: s.color }} />{s.label}</span>
-                <span className="note"><b style={{ color: s.color }}>{s.odds}</b> · {s.cards.filter((c) => owned[c.id]).length}/{s.cards.length}</span>
+        <div className="sheet-body" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+          <div className="pack-big" style={{ '--c': color }}><Icon.packs width="46" height="46" /><span>?</span></div>
+          <p style={{ textAlign: 'center', fontSize: 15 }}>קלף הפתעה אחד מתוך {odds.count} הקלפים של {title}.<br /><span className="note">תמיד קלף שעוד אין לך · נשארו לך עוד {left} לאסוף</span></p>
+          <div className="odds">
+            {RARITIES.map((r, i) => odds.byRarity[i] > 0 && (
+              <div key={i} className="odds-row">
+                <span><span className="dot" style={{ background: r.color }} /> {r.label}</span>
+                <div className="progress"><div style={{ width: `${Math.max(2, odds.byRarity[i])}%`, background: r.color }} /></div>
+                <b style={{ color: r.color }}>{pct(odds.byRarity[i])}</b>
               </div>
-              <div className="grid grid-sm">
-                {s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!owned[c.id]} reveal showName onOpen={() => {}} static />)}
-              </div>
-            </section>
-          ))}
+            ))}
+          </div>
+          <button className="link" onClick={onGallery}>לראות את כל הקלפים שאפשר לקבל ←</button>
         </div>
         <div className="sheet-foot">
           {!canBuy && missing && <div className="warn" style={{ margin: 0 }}>{missing}</div>}
-          <button className="btn pink" style={{ width: '100%', minHeight: 54, fontSize: 17 }} disabled={!canBuy} onClick={onBuy}>קנה חבילה · {priceLabel}</button>
+          <button className="btn pink" style={{ width: '100%', minHeight: 54, fontSize: 17 }} disabled={!canBuy} onClick={onBuy}>פתיחת חבילה · {priceLabel}</button>
         </div>
       </div>
     </div>

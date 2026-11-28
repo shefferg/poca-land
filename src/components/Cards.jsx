@@ -28,7 +28,7 @@ function Art({ card, img, big }) {
   );
 }
 
-export function CardMini({ card, owned: inCollection, onOpen, showName, reveal, price, canAfford, static: isStatic }) {
+export function CardMini({ card, owned: inCollection, onOpen, showName, reveal, price, canAfford, rarityTag, odd, static: isStatic }) {
   const owned = inCollection || (reveal && (hasImage(card.id) || !!card.clip));
   const img = owned && cardImage(card.id);
   const Tag = isStatic ? 'div' : 'button';
@@ -50,6 +50,8 @@ export function CardMini({ card, owned: inCollection, onOpen, showName, reveal, 
         </div>
       )}
       <span className="lbl" style={{ color: owned ? '#E8E5F2' : '#6E6886' }}>{showName ? card.member : card.vname}</span>
+      {rarityTag && <span className="rlabel" style={{ color: card.rc }}>{card.rarityLabel}</span>}
+      {odd && <span className="odd">{odd}</span>}
       {price != null && <span className="price" style={{ color: canAfford ? 'var(--gold)' : 'var(--dim)' }}>★ {price}</span>}
     </Tag>
   );
@@ -62,7 +64,7 @@ function clipFor(card) {
 }
 
 // Big card view: flip, holo shine for rare+ cards, buy for cards you don't have.
-export function CardModal({ card, game, badge, onClose, onBuy, onPack }) {
+export function CardModal({ card, game, badge, onClose, onBuy, onPack, surprise }) {
   const [flipped, setFlipped] = useState(false);
   const [clip, setClip] = useState(false);
   const video = card.clip ? [card.clip, card.vname] : clipFor(card);
@@ -92,7 +94,7 @@ export function CardModal({ card, game, badge, onClose, onBuy, onPack }) {
           <div className="note" style={{ padding: '8px 12px' }}><b dir="ltr" style={{ color: 'var(--text)' }}>{video[1]}</b> · {card.group === 'סולו' ? card.member : card.group}</div>
         </div>
       ) : (
-      <div className="flipwrap" onPointerMove={move} onPointerLeave={() => setTilt({ x: 50, y: 50 })}>
+      <div className={`flipwrap${surprise ? ' revealing' : ''}`} onPointerMove={move} onPointerLeave={() => setTilt({ x: 50, y: 50 })}>
         <div className="flipper" style={{ transform: `rotateY(${ry}deg) rotateX(${rx}deg)` }}>
           <div className={`face big${mythic && owned ? ' mythic' : ''}`} style={{ borderColor: card.rc, background: card.bg }}>
             {owned ? <Art card={card} img={img} big /> : <div className="ini">{card.initial}</div>}

@@ -31,3 +31,16 @@ export const LIVE_CARDS = PHOTO_CARDS.concat(CLIP_CARDS);
 export const LIVE_GROUPS = GROUPS.filter((g) => LIVE_CARDS.some((c) => c.gid === g.id));
 export const liveEventCards = (evId) => EVENT_CARDS[evId].filter((c) => hasImage(c.id));
 export const isLive = (c) => !!c.clip || hasImage(c.id);
+
+// Chance of each card in a band's pack (gid = null: the general pack).
+// The rarity's chance is shared by the cards of that rarity in the pack; rarities with no cards are left out.
+export function packOdds(gid) {
+  const pool = LIVE_CARDS.filter((c) => !gid || c.gid === gid);
+  const present = RARITIES.map((r, i) => pool.some((c) => c.r === i));
+  const total = RARITIES.reduce((t, r, i) => t + (present[i] ? r.weight : 0), 0);
+  const byRarity = RARITIES.map((r, i) => (present[i] ? r.weight / total * 100 : 0));
+  const perCard = {};
+  pool.forEach((c) => { perCard[c.id] = byRarity[c.r] / pool.filter((x) => x.r === c.r).length; });
+  return { byRarity, perCard, count: pool.length };
+}
+export const pct = (x) => (x >= 10 ? Math.round(x) : x >= 1 ? x.toFixed(1) : x.toFixed(2).replace(/0$/, '')) + '%';

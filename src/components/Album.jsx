@@ -1,47 +1,54 @@
 import { useState } from 'react';
-import { RARITIES } from '../data.js';
-import { LIVE_GROUPS as GROUPS, LIVE_CARDS as CARDS } from '../live.js';
+import { GROUPS, RARITIES } from '../data.js';
+import { LIVE_GROUPS, LIVE_CARDS as CARDS, packOdds, pct } from '../live.js';
 import { CardMini } from './Cards.jsx';
 import { MyCards } from './MyCards.jsx';
+import { Icon } from './Icons.jsx';
 
-// Two parts: "My album" (cards you have + cards you made) and "All cards" (everything, collected ones marked).
-export function Album({ game, onOpen, onPacks }) {
+// "My album": your cards, one row per person (with the bias heart).
+// "Gallery": every card you can get, its rarity and its chance in the band's pack.
+export function Album({ game, onOpen, onPacks, onToggleBias, start }) {
   const own = game.owned;
   const mine = CARDS.filter((c) => own[c.id]);
-  const [mode, setMode] = useState(mine.length ? 'mine' : 'all');
+  const [mode, setMode] = useState(start || (mine.length ? 'mine' : 'gallery'));
   const [group, setGroup] = useState('all');
   const [rar, setRar] = useState('all');
   const base = mode === 'mine' ? mine : CARDS;
-  const groups = GROUPS.filter((g) => base.some((c) => c.gid === g.id));
+  const groups = LIVE_GROUPS.filter((g) => base.some((c) => c.gid === g.id));
   const g = groups.some((x) => x.id === group) ? group : 'all';
   const inG = base.filter((c) => g === 'all' || c.gid === g);
   const shown = inG.filter((c) => rar === 'all' || c.r === rar);
-  const list = shown.slice().sort((a, b) => a.r - b.r);
+  const odds = Object.fromEntries(LIVE_GROUPS.map((x) => [x.id, packOdds(x.id).perCard]));
 
-  // Group by band for "all", otherwise one grid
-  const sections = [];
-  list.forEach((c) => {
-    let s = sections.find((x) => x.gid === c.gid);
-    if (!s) { s = { gid: c.gid, name: c.gid === 'solo' ? 'סולו' : c.group, dot: (GROUPS.find((x) => x.id === c.gid) || {}).dot, cards: [] }; sections.push(s); }
-    s.cards.push(c);
+  // One row per person; a band's clip cards get their own row
+  const gidx = Object.fromEntries(GROUPS.map((x, i) => [x.id, i]));
+  const rows = [];
+  shown.forEach((c) => {
+    let r = rows.find((x) => x.key === c.mkey);
+    if (!r) {
+      const isClips = c.mkey.startsWith('clip-');
+      r = { key: c.mkey, gid: c.gid, person: !isClips, name: isClips ? `קליפים של ${c.group}` : c.member, group: c.gid === 'solo' ? 'סולו' : c.group, cards: [] };
+      rows.push(r);
+    }
+    r.cards.push(c);
   });
+  rows.forEach((r) => r.cards.sort((a, b) => a.r - b.r));
+  rows.sort((a, b) => (game.biases[b.key] ? 1 : 0) - (game.biases[a.key] ? 1 : 0) || gidx[a.gid] - gidx[b.gid] || (a.person ? 0 : 1) - (b.person ? 0 : 1));
 
   return (
     <div className="wrap">
-      <div className="seg" role="tablist" aria-label="חלק בדף הקלפים">
+      <div className="seg" role="tablist" aria-label="חלק באלבום">
         <button role="tab" aria-selected={mode === 'mine'} onClick={() => setMode('mine')}>האלבום שלי <span className="n">{mine.length}</span></button>
-        <button role="tab" aria-selected={mode === 'all'} onClick={() => setMode('all')}>כל הקלפים <span className="n">{mine.length}/{CARDS.length}</span></button>
+        <button role="tab" aria-selected={mode === 'gallery'} onClick={() => setMode('gallery')}>גלריה — כל הקלפים <span className="n">{CARDS.length}</span></button>
       </div>
 
       {mode === 'mine' && <MyCards />}
+      {mode === 'gallery' && <p className="note" style={{ margin: '4px 0 12px', lineHeight: 1.7 }}>כל הקלפים שאפשר לקבל בחבילות. מתחת לכל קלף — הנדירות שלו והסיכוי לקבל אותו בחבילה של הלהקה. קלפים שכבר יש לך צבעוניים ומסומנים ב-✓.</p>}
 
       {base.length === 0 ? (
-        mode === 'mine'
-          ? <div className="box empty-box">עוד אין לך קלפים באלבום. <button className="link" onClick={onPacks}>לחבילות ←</button> — צוברים נקודות במשחקים ופותחים חבילות.</div>
-          : null
+        <div className="box empty-box">עוד אין לך קלפים באלבום. <button className="link" onClick={onPacks}>לחבילות ←</button> — צוברים נקודות במשחקים ופותחים חבילות הפתעה.</div>
       ) : (
         <>
-          {mode === 'all' && <p className="note" style={{ margin: '4px 0 12px' }}>הקלפים שכבר באוסף שלך צבעוניים ומסומנים ב-✓. את השאר משיגים ב<button className="link" onClick={onPacks}>חבילות</button>.</p>}
           {groups.length > 1 && (
             <>
               <label className="group-select">
@@ -69,16 +76,30 @@ export function Album({ game, onOpen, onPacks }) {
               </button>
             ))}
           </div>
-          {sections.map((s) => (
-            <section key={s.gid}>
-              <div className="section-head"><span className="name"><span className="dot" style={{ background: s.dot }} /> {s.name}</span><span className="note">{s.cards.length}</span></div>
-              <div className="grid">
-                {s.cards.map((c) => mode === 'all'
-                  ? <CardMini key={c.id} card={c} owned={!!own[c.id]} reveal showName onOpen={onOpen} />
-                  : <CardMini key={c.id} card={c} owned showName={c.kind !== 'band'} onOpen={onOpen} />)}
-              </div>
-            </section>
-          ))}
+          {rows.map((r) => {
+            const on = !!game.biases[r.key];
+            return (
+              <section key={r.key}>
+                <div className="section-head">
+                  <div className="who">
+                    {r.person && (
+                      <button className="heart" aria-pressed={on} aria-label={on ? `הסר את ${r.name} מהביאסים` : `סמן את ${r.name} כביאס`} title={on ? 'הסר מהביאסים' : 'סמן כביאס'} onClick={() => onToggleBias(r.key)}>
+                        <Icon.heart filled={on} />
+                      </button>
+                    )}
+                    <span className="name">{r.name} {r.person && r.group !== r.name && <span className="grp">{r.group}</span>}</span>
+                    {on && <span className="tag" style={{ background: '#2A1A2C', color: '#FF5C9E' }}>ביאס</span>}
+                  </div>
+                  <span className="note">{r.cards.filter((c) => own[c.id]).length}/{r.cards.length}</span>
+                </div>
+                <div className="grid">
+                  {r.cards.map((c) => mode === 'gallery'
+                    ? <CardMini key={c.id} card={c} owned={!!own[c.id]} reveal rarityTag odd={`${pct(odds[c.gid][c.id])} בחבילה`} onOpen={onOpen} />
+                    : <CardMini key={c.id} card={c} owned rarityTag onOpen={onOpen} />)}
+                </div>
+              </section>
+            );
+          })}
         </>
       )}
     </div>
