@@ -34,12 +34,12 @@ export const RARITIES = [
   { label: 'נדיר', color: '#3DD9FF', weight: 30, dust: 15, craft: 80, price: 300 },
   { label: 'נדיר מאוד', color: '#B98CFF', weight: 14, dust: 40, craft: 200, price: 600 },
   { label: 'אגדי', color: '#FFC94D', weight: 5.5, dust: 100, craft: 600, price: 1200 },
-  { label: 'קליפ', color: '#FF6BE8', weight: 0.5, dust: 250, craft: 1500, price: 2500, animated: true }
+  { label: 'אגיו', color: '#FF6BE8', weight: 0.5, dust: 250, craft: 1500, price: 2500, animated: true }
 ];
 
 export const VERSIONS = [
   { name: 'רשמי', r: 0 }, { name: 'מאחורי הקלעים', r: 0 }, { name: 'סלפי', r: 0 },
-  { name: 'על הבמה', r: 1 }, { name: 'קונספט', r: 1 }, { name: 'הולו', r: 2 }, { name: 'חתימה', r: 3 }, { name: 'בתנועה', r: 4 }
+  { name: 'על הבמה', r: 1 }, { name: 'קונספט', r: 1 }, { name: 'הולו', r: 2 }, { name: 'חתימה', r: 3 }, { name: 'אגיו', r: 4 }
 ];
 
 export const PACK_COST = 300;

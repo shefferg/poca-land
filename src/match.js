@@ -29,7 +29,7 @@ function nameIn(text, ms) {
 
 // Words that pick a version (index into VERSIONS)
 const VERSION_WORDS = [
-  [7, ['בתנועה', 'מיתי', 'mythic', 'moving', 'motion', 'gif', 'video']],
+  [7, ['אגיו', 'aegyo', 'cute', 'בתנועה', 'מיתי', 'mythic', 'moving', 'motion', 'gif', 'video']],
   [6, ['חתימה', 'אגדי', 'signed', 'signature', 'sign', 'legendary']],
   [5, ['הולו', 'נדיר מאוד', 'holo', 'hologram']],
   [4, ['קונספט', 'concept']],

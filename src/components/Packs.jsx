@@ -9,14 +9,14 @@ export function Packs({ game, onPreview }) {
   const bars = [
     { label: 'נדיר מאוד ומעלה מובטח', n: game.pity.v, max: PITY.veryRare, color: 'var(--violet)' },
     { label: 'אגדי מובטח', n: game.pity.l, max: PITY.legendary, color: 'var(--gold)' },
-    { label: 'קלף קליפ מובטח', n: game.pity.m || 0, max: PITY.mythic, color: '#FF6BE8' }
+    { label: 'קלף אגיו מובטח', n: game.pity.m || 0, max: PITY.mythic, color: '#FF6BE8' }
   ];
   const packs = [{ id: null, name: 'חבילה כללית', dot: '#FF3D8B', all: LIVE_CARDS }].concat(
     LIVE_GROUPS.map((g) => ({ id: g.id, name: g.name, dot: g.dot, all: LIVE_CARDS.filter((c) => c.gid === g.id) }))
   );
   return (
     <div className="wrap">
-      <p className="note" style={{ fontSize: 14, marginBottom: 12 }}>בוחרים להקה, קונים חבילה ב-{PACK_COST} נק׳ — ומקבלים קלף הפתעה שעוד אין לך. הכי נדירים: <b style={{ color: '#FF6BE8' }}>קלפי קליפ</b> — קלפים שזזים.</p>
+      <p className="note" style={{ fontSize: 14, marginBottom: 12 }}>בוחרים להקה, קונים חבילה ב-{PACK_COST} נק׳ — ומקבלים קלף הפתעה שעוד אין לך. הכי נדירים: <b style={{ color: '#FF6BE8' }}>קלפי אגיו</b> 💕 — הרגעים הכי חמודים.</p>
       {!can && <div className="warn">חסרות לך {PACK_COST - game.points} נקודות לחבילה — שחק/י במשחקים כדי לצבור.</div>}
       <div className="packs">
         {packs.map((p) => {

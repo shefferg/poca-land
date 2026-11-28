@@ -56,7 +56,7 @@ export default function App() {
     const r = store.openPack(ref.current, preview.gid);
     if (!r) return;
     setGame(r.state); setPreview(null);
-    setModal({ card: r.card, surprise: true, badge: { text: r.card.kind === 'clip' ? 'קלף קליפ! הנדיר ביותר 🎬' : `קלף חדש · ${r.card.rarityLabel}!`, color: r.card.rc } });
+    setModal({ card: r.card, surprise: true, badge: { text: r.card.r === 4 ? 'קלף אגיו! הנדיר ביותר 💕' : `קלף חדש · ${r.card.rarityLabel}!`, color: r.card.rc } });
   };
   const previewLeft = preview && LIVE_CARDS.filter((c) => (!preview.gid || c.gid === preview.gid) && !game.owned[c.id]).length;
   const buy = (card) => {
