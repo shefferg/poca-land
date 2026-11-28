@@ -240,3 +240,27 @@ div.cell:hover { transform: none; }
 .album.on .album-img { outline-color: var(--pink); }
 .album .year { position: absolute; top: 8px; inset-inline-end: 8px; padding: 2px 8px; border-radius: 8px; background: rgba(10,8,18,.8); font-size: 12px; font-weight: 700; }
 .disc { position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle, var(--bg) 0 12%, color-mix(in srgb, var(--c) 70%, #000) 13% 15%, #1b1726 16% 100%); box-shadow: 0 0 0 1px var(--line2), inset 0 0 0 6px #15121f; }
+
+/* My cards (made by the user) */
+.btn.small { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.mycard { background: #15121F; }
+.mycard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mycard .mc-foot { position: absolute; inset: auto 0 0 0; padding: 18px 8px 6px; background: linear-gradient(transparent, rgba(8,6,14,.9)); display: flex; flex-direction: column; font-size: 11px; line-height: 1.2; }
+.mycard .mc-foot span { color: var(--muted); font-size: 10px; }
+.mycard.big { width: 100%; height: 100%; border-radius: 18px; border-width: 3px; }
+.mycard.big .mc-foot { padding: 40px 18px 14px; font-size: 22px; }
+.mycard.big .mc-foot span { font-size: 14px; }
+.mycard.glow { box-shadow: 0 0 18px #FF6BE8aa; animation: mcglow 2.4s ease-in-out infinite; }
+@keyframes mcglow { 50% { box-shadow: 0 0 30px #3DD9FFaa; } }
+@media (prefers-reduced-motion: reduce) { .mycard.glow { animation: none; } }
+.mc-empty { flex-direction: column; color: var(--muted); gap: 4px; }
+.mc-empty span { font-size: 30px; line-height: 1; }
+.mc-empty small { font-size: 10px; }
+.maker { width: min(560px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.maker h2 { font-size: 20px; }
+.maker-row { display: flex; gap: 16px; flex-wrap: wrap; }
+.maker-pic { position: relative; width: 150px; aspect-ratio: 5 / 7; border: 2px dashed; border-radius: 12px; overflow: hidden; display: grid; place-items: center; cursor: pointer; color: var(--muted); font-size: 14px; flex-shrink: 0; }
+.maker-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.maker-pic input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.maker-fields { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.maker-fields input { min-height: 42px; border-radius: 10px; background: var(--bg); color: var(--text); border: 1px solid var(--line2); padding: 0 12px; font: inherit; font-size: 15px; }

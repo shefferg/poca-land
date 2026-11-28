@@ -6,25 +6,28 @@ import { CardModal } from './components/Cards.jsx';
 import { Packs } from './components/Packs.jsx';
 import { Listen } from './components/Listen.jsx';
 import { Onboarding } from './components/Onboarding.jsx';
+import { MyCards } from './components/MyCards.jsx';
 import { Help } from './components/Help.jsx';
 import { Games } from './games/Games.jsx';
 import { Events } from './components/Events.jsx';
 import { PackPreview } from './components/PackPreview.jsx';
 import { CARDS, RARITIES, EVENT_CARDS, PACK_COST } from './data.js';
 
+// Music comes first: it opens on the clips page. Cards are there too, in the background.
 const TABS = [
-  { id: 'album', label: 'אלבום', title: 'האלבום שלי', icon: Icon.album },
+  { id: 'listen', label: 'מוזיקה', title: 'מוזיקה וקליפים', icon: Icon.listen },
   { id: 'games', label: 'משחקים', title: 'משחקים', icon: Icon.games },
+  { id: 'album', label: 'קלפים', title: 'הקלפים שלי', icon: Icon.album },
   { id: 'packs', label: 'חבילות', title: 'חבילות קלפים', icon: Icon.packs },
-  { id: 'events', label: 'אירועים', title: 'אירועים', icon: Icon.event },
-  { id: 'listen', label: 'קליפים', title: 'קליפים ושירים', icon: Icon.listen }
+  { id: 'events', label: 'אירועים', title: 'אירועים', icon: Icon.event }
 ];
+const CARD_TABS = ['album', 'packs', 'events'];
 
 export default function App() {
   const [game, setGameState] = useState(store.load);
   const ref = useRef(game);
   const setGame = useCallback((s) => { ref.current = s; setGameState(s); }, []);
-  const [tab, setTab] = useState('album');
+  const [tab, setTab] = useState('listen');
   const [modal, setModal] = useState(null); // { card, badge }
   const [help, setHelp] = useState(false);
   const [preview, setPreview] = useState(null); // pack preview props
@@ -105,6 +108,7 @@ export default function App() {
             <div className="pill" title="נקודות"><Icon.star /><span>{game.points} נק׳</span></div>
           </div>
         </header>
+        {tab === 'album' && <div className="wrap" style={{ paddingBottom: 0 }}><MyCards /></div>}
         {game.onboarded && tab === 'album' && <Album game={game} onOpen={(card) => setModal({ card })} onToggleBias={(k) => setGame(store.toggleBias(ref.current, k))} />}
         {tab === 'games' && <Games game={game} mult={mult} award={award} track={track} />}
         {tab === 'packs' && <Packs game={game} onPreview={previewPack} />}
@@ -115,7 +119,7 @@ export default function App() {
       {modal && <CardModal key={modal.card.id + (modal.badge?.text || '')} card={modal.card} badge={modal.badge} game={game} onClose={() => setModal(null)} onCraft={craft} />}
       {preview && <PackPreview {...preview} owned={game.owned} canBuy={previewCanBuy} missing={previewMissing} onBuy={buyPreview} onClose={() => setPreview(null)} />}
       {help && <Help onClose={() => setHelp(false)} />}
-      {!game.onboarded && <Onboarding onChoose={chooseBias} />}
+      {!game.onboarded && CARD_TABS.includes(tab) && <Onboarding onChoose={chooseBias} onSkip={() => setTab('listen')} />}
     </div>
   );
 }

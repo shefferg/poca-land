@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { GROUPS } from '../data.js';
 
-export function Onboarding({ onChoose }) {
+export function Onboarding({ onChoose, onSkip }) {
   const [pick, setPick] = useState(null);
   const pickName = pick && GROUPS.find((g) => pick.startsWith(g.id + '-')).m[+pick.split('-').pop()];
   return (
@@ -24,6 +24,7 @@ export function Onboarding({ onChoose }) {
           </div>
         ))}
         <button className="cta" disabled={!pick} onClick={() => onChoose(pick)}>{pick ? `קבל/י את הקלף של ${pickName}` : 'בחר/י ביאס כדי להמשיך'}</button>
+        {onSkip && <button className="btn ghost" style={{ alignSelf: 'center' }} onClick={onSkip}>אחר כך — חזרה למוזיקה</button>}
       </div>
     </div>
   );
