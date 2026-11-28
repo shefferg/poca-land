@@ -29,7 +29,8 @@ export const GROUPS = [
       { id: 'meovv', name: 'MEOVV', hue: 0, dot: '#E8E6F0', m: ['Sooin', 'Gawon', 'Anna', 'Narin', 'Ella'] },
       { id: 'h2h', name: 'Hearts2Hearts', hue: 345, dot: '#FF8FB8', m: ['Jiwoo', 'Carmen', 'Yuha', 'Stella', 'Juun', 'A-na', 'Ian', 'Ye-on'] },
       { id: 'tuide', name: 'TUIDE', hue: 195, dot: '#5CD6E8', m: ['Seohee', 'Seoyeon', 'Elena', 'Jia', 'Saki', 'Seah', 'Yi Hani'] },
-      { id: 'solo', name: 'סולו', solo: true, hue: 40, dot: '#FFE08A', m: ['IU', 'PSY', 'Taeyeon', 'Taemin', 'Sunmi', 'Zico'] }
+      // Soloists are off for now (bring back by removing the // at the start of the next line)
+      // { id: 'solo', name: 'סולו', solo: true, hue: 40, dot: '#FFE08A', m: ['IU', 'PSY', 'Taeyeon', 'Taemin', 'Sunmi', 'Zico'] }
     ];
 
 export const RARITIES = [
