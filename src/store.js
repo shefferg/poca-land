@@ -11,7 +11,7 @@ export function today() {
 
 export function initialState() {
   return {
-    owned: {}, points: PACK_COST, dust: 0, pity: { v: 0, l: 0 },
+    owned: {}, points: PACK_COST, dust: 0, pity: { v: 0, l: 0, m: 0 },
     plays: { date: today() }, onboarded: false, bias: null, biasKey: null, biases: {}, events: {}
   };
 }
@@ -19,7 +19,7 @@ export function initialState() {
 export function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (s && s.owned) return { ...initialState(), ...s };
+    if (s && s.owned) return { ...initialState(), ...s, pity: { m: 0, ...s.pity } };
   } catch (e) { /* storage unavailable */ }
   return initialState();
 }
@@ -47,10 +47,12 @@ export function award(s, game, raw) {
 }
 
 function pickRarity(s) {
+  if ((s.pity.m || 0) + 1 >= PITY.mythic) return 4;
   if (s.pity.l + 1 >= PITY.legendary) return 3;
   let x = Math.random() * 100, rr = 0;
   for (let i = 0; i < RARITIES.length; i++) { x -= RARITIES[i].weight; if (x <= 0) { rr = i; break; } }
   if (s.pity.v + 1 >= PITY.veryRare) rr = Math.max(rr, 2);
+  if (s.pity.l + 1 >= PITY.legendary) rr = Math.max(rr, 3);
   return rr;
 }
 
@@ -63,7 +65,7 @@ export function openPack(s, gid) {
   const dup = !!s.owned[card.id], gain = dup ? RARITIES[rr].dust : 0;
   const state = {
     ...s, points: s.points - PACK_COST, dust: s.dust + gain,
-    pity: { v: rr >= 2 ? 0 : s.pity.v + 1, l: rr === 3 ? 0 : s.pity.l + 1 },
+    pity: { v: rr >= 2 ? 0 : s.pity.v + 1, l: rr >= 3 ? 0 : s.pity.l + 1, m: rr === 4 ? 0 : (s.pity.m || 0) + 1 },
     owned: { ...s.owned, [card.id]: (s.owned[card.id] || 0) + 1 }
   };
   return { state: track(state, 'packs'), card, dup, gain };

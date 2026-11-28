@@ -11,23 +11,29 @@ export const GROUPS = [
       { id: 'enh', name: 'ENHYPEN', hue: 0, dot: '#FF7A7A', m: ['Jungwon', 'Jay', 'Jake', 'Sunghoon', 'Sunoo', 'Ni-ki'] },
       { id: 'svt', name: 'SEVENTEEN', hue: 45, dot: '#FFD86B', m: ['S.Coups', 'Jeonghan', 'Joshua', 'Jun', 'Hoshi', 'Wonwoo', 'Woozi', 'DK', 'Mingyu', 'The8', 'Seungkwan', 'Vernon', 'Dino'] },
       { id: 'cortis', name: 'CORTIS', hue: 95, dot: '#C6F27A', m: ['Martin', 'James', 'Juhoon', 'Seonghyeon', 'Keonho'] },
-      { id: 'illit', name: 'ILLIT', hue: 280, dot: '#FFC2E2', m: ['Yunah', 'Minju', 'Moka', 'Wonhee', 'Iroha'] }
+      { id: 'illit', name: 'ILLIT', hue: 280, dot: '#FFC2E2', m: ['Yunah', 'Minju', 'Moka', 'Wonhee', 'Iroha'] },
+      { id: 'lsf', name: 'LE SSERAFIM', hue: 215, dot: '#7FB2FF', m: ['Sakura', 'Chaewon', 'Yunjin', 'Kazuha', 'Eunchae'] },
+      { id: 'txt', name: 'TXT', hue: 190, dot: '#7FE8FF', m: ['Soobin', 'Yeonjun', 'Beomgyu', 'Taehyun', 'Hueningkai'] },
+      { id: 'ateez', name: 'ATEEZ', hue: 30, dot: '#FFA96B', m: ['Hongjoong', 'Seonghwa', 'Yunho', 'Yeosang', 'San', 'Mingi', 'Wooyoung', 'Jongho'] },
+      { id: 'idle', name: 'i-dle', hue: 345, dot: '#FF9EC4', m: ['Miyeon', 'Minnie', 'Soyeon', 'Yuqi', 'Shuhua'] },
+      { id: 'bm', name: 'BABYMONSTER', hue: 255, dot: '#C9A6FF', m: ['Ruka', 'Pharita', 'Asa', 'Ahyeon', 'Rami', 'Rora', 'Chiquita'] }
     ];
 
 export const RARITIES = [
   { label: 'רגיל', color: '#8A8AA3', weight: 55, dust: 5, craft: 30 },
   { label: 'נדיר', color: '#3DD9FF', weight: 28, dust: 15, craft: 80 },
-  { label: 'נדיר מאוד', color: '#B98CFF', weight: 13, dust: 40, craft: 200 },
-  { label: 'אגדי', color: '#FFC94D', weight: 4, dust: 100, craft: 600 }
+  { label: 'נדיר מאוד', color: '#B98CFF', weight: 12, dust: 40, craft: 200 },
+  { label: 'אגדי', color: '#FFC94D', weight: 4, dust: 100, craft: 600 },
+  { label: 'מיתי', color: '#FF6BE8', weight: 1, dust: 250, craft: 1500, animated: true }
 ];
 
 export const VERSIONS = [
   { name: 'רשמי', r: 0 }, { name: 'מאחורי הקלעים', r: 0 }, { name: 'סלפי', r: 0 },
-  { name: 'על הבמה', r: 1 }, { name: 'קונספט', r: 1 }, { name: 'הולו', r: 2 }, { name: 'חתימה', r: 3 }
+  { name: 'על הבמה', r: 1 }, { name: 'קונספט', r: 1 }, { name: 'הולו', r: 2 }, { name: 'חתימה', r: 3 }, { name: 'בתנועה', r: 4 }
 ];
 
 export const PACK_COST = 300;
-export const PITY = { veryRare: 10, legendary: 40 };
+export const PITY = { veryRare: 10, legendary: 40, mythic: 100 };
 export const DECAY = [1, 0.8, 0.6, 0.4, 0.2];
 
 export const CARDS = [];
@@ -40,6 +46,27 @@ GROUPS.forEach((g) => g.m.forEach((member, i) => VERSIONS.forEach((v, j) => {
     bg: `hsl(${g.hue + i * 9 + j * 4}, ${36 + v.r * 8}%, ${24 + j * 2}%)`
   });
 })));
+
+// Cards with several members together: the whole group, plus known units.
+// [name, member names, rarity]
+export const UNITS = {
+  bts: [['Rap Line', ['RM', 'SUGA', 'j-hope'], 2], ['Vocal Line', ['Jin', 'Jimin', 'V', 'Jung Kook'], 2]],
+  skz: [['3RACHA', ['Bang Chan', 'Changbin', 'HAN'], 2], ['Danceracha', ['Lee Know', 'Hyunjin', 'Felix'], 2], ['Vocalracha', ['Seungmin', 'I.N'], 2]],
+  twice: [['MiSaMo', ['Momo', 'Sana', 'Mina'], 2]],
+  svt: [['BSS', ['Hoshi', 'DK', 'Seungkwan'], 2], ['Hip-Hop Team', ['S.Coups', 'Wonwoo', 'Mingyu', 'Vernon'], 2], ['Vocal Team', ['Woozi', 'Jeonghan', 'Joshua', 'DK', 'Seungkwan'], 2], ['Performance Team', ['Hoshi', 'Jun', 'The8', 'Dino'], 2]]
+};
+GROUPS.forEach((g) => {
+  const list = [[`כל ${g.name}`, g.m, 3]].concat(UNITS[g.id] || []);
+  list.forEach(([name, members, r], k) => {
+    const R = RARITIES[r];
+    CARDS.push({
+      id: `grp-${g.id}-${k}`, gid: g.id, mkey: `grp-${g.id}`, group: g.name, member: name, members, kind: 'group',
+      vname: k === 0 ? 'כל הלהקה' : name, r, rarityLabel: R.label, rc: R.color, num: k + 1,
+      initial: k === 0 ? g.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() : name.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(),
+      bg: `linear-gradient(135deg, hsl(${g.hue}, 45%, 30%), hsl(${g.hue + 40}, 45%, 22%))`
+    });
+  });
+});
 export const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
 // [tag, question, [correct, wrong, wrong, wrong]]
@@ -159,6 +186,24 @@ export const TRIVIA = [
       ['TWICE', 'באיזו שנה ערכו TWICE את הופעת הבכורה שלהן?', ['2015', '2014', '2016', '2017']],
       ['TWICE', 'באיזו חברה הוקמה TWICE?', ['JYP Entertainment', 'SM Entertainment', 'YG Entertainment', 'Starship Entertainment']],
       ['TWICE', 'מאיזו מדינה מגיעה Tzuyu?', ['טייוואן', 'יפן', 'סין', 'תאילנד']],
+      ['LE SSERAFIM', 'באיזו שנה ערכו LE SSERAFIM את הופעת הבכורה שלהן?', ['2022', '2021', '2023', '2020']],
+      ['LE SSERAFIM', 'מה שם אלבום הבכורה של LE SSERAFIM?', ['FEARLESS', 'ANTIFRAGILE', 'EASY', 'CRAZY']],
+      ['LE SSERAFIM', 'איך נקרא הפאנדום של LE SSERAFIM?', ['FEARNOT', 'GLLIT', 'DIVE', 'MY']],
+      ['LE SSERAFIM', 'לאיזו חברה שייכת LE SSERAFIM?', ['Source Music', 'BELIFT LAB', 'Starship Entertainment', 'Cube Entertainment']],
+      ['TXT', 'מי המנהיג של TXT?', ['Soobin', 'Yeonjun', 'Taehyun', 'Beomgyu']],
+      ['TXT', 'מה השם המלא של TXT?', ['TOMORROW X TOGETHER', 'TODAY X TOMORROW', 'TEAM X TEN', 'TOGETHER X TONIGHT']],
+      ['TXT', 'כמה חברים יש ב-TXT?', ['5', '4', '6', '7']],
+      ['ATEEZ', 'איך נקרא הפאנדום של ATEEZ?', ['ATINY', 'CARAT', 'MOA', 'STAY']],
+      ['ATEEZ', 'לאיזו חברה שייכים ATEEZ?', ['KQ Entertainment', 'Pledis Entertainment', 'Cube Entertainment', 'SM Entertainment']],
+      ['ATEEZ', 'מי המנהיג (ה"קפטן") של ATEEZ?', ['Hongjoong', 'Seonghwa', 'San', 'Yunho']],
+      ['ATEEZ', 'באיזו שנה ערכו ATEEZ את הופעת הבכורה שלהם?', ['2018', '2017', '2019', '2020']],
+      ['i-dle', 'איך נקראה i-dle לפני שינוי השם ב-2025?', ['(G)I-DLE', 'IDOL-G', 'G-IDLE Girls', 'I.D.L.E']],
+      ['i-dle', 'לאיזו חברה שייכת i-dle?', ['Cube Entertainment', 'YG Entertainment', 'Source Music', 'KQ Entertainment']],
+      ['i-dle', 'איך נקרא הפאנדום של i-dle?', ['Neverland', 'FEARNOT', 'MONSTIEZ', 'BLINK']],
+      ['i-dle', 'מי המנהיגה של i-dle?', ['Soyeon', 'Miyeon', 'Minnie', 'Yuqi']],
+      ['BABYMONSTER', 'לאיזו חברה שייכת BABYMONSTER?', ['YG Entertainment', 'JYP Entertainment', 'SM Entertainment', 'Source Music']],
+      ['BABYMONSTER', 'איך נקרא הפאנדום של BABYMONSTER?', ['MONSTIEZ', 'Neverland', 'ATINY', 'BLINK']],
+      ['BABYMONSTER', 'כמה חברות יש ב-BABYMONSTER?', ['7', '5', '6', '8']],
       ['כללי', 'מה פירוש המילה "מקנה" (maknae) ב-K-pop?', ['החבר הצעיר ביותר', 'המנהיג', 'הזמר הראשי', 'הרקדן הראשי']],
       ['כללי', 'מה זה "קאמבק" ב-K-pop?', ['יציאה עם שיר או אלבום חדש', 'חזרה מהצבא', 'הופעה חוזרת באותה עיר', 'פירוק ואיחוד של להקה']],
       ['כללי', 'לאיזו להקה שייך הפאנדום ONCE?', ['TWICE', 'BLACKPINK', 'Red Velvet', 'aespa']],

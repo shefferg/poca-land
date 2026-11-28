@@ -5,7 +5,7 @@ A fan-made K-pop photocard collecting web app (Hebrew, RTL). Play mini-games, ea
 > Fan project — not affiliated with any artist or agency.
 
 ## Features
-- **Album** — 10 groups, 7 cards per member (common ×3, rare ×2, very rare, legendary), filters by group and rarity, bias hearts.
+- **Album** — 15 groups, 8 cards per member (common ×3, rare ×2, very rare, legendary, and an animated mythic card), plus group and unit cards (e.g. 3RACHA, MiSaMo, BSS). Filters by group and rarity, bias hearts.
 - **Packs** — general pack or per-group packs, 300 points each. Pity counter (very rare+ every 10, legendary every 40). Duplicates turn into star dust, used to craft missing cards.
 - **Games** — card memory (3 levels), trivia (135 questions, no repeats until the bank runs low), "who's in the band?". Each replay of the same game on the same day earns less (100% → 20%), resetting at midnight.
 - **Events** — time-limited events (Christmas, Halloween…) with themed cards, missions (some daily) that earn event tokens, and event packs. Configure in `EVENTS` in `src/data.js`; preview a future event with `?event=<id>` in the URL.
@@ -28,6 +28,7 @@ Pushing to `main` builds and deploys to GitHub Pages via `.github/workflows/depl
 - Groups, members, rarities and trivia: `src/data.js`
 - Card images: `src/images.js` — put files in `public/cards/` and add an entry per card id.
   Card id = `<group>-<member index>-<version index>`, e.g. `bts-4-0` = Jimin, official.
-  Versions: 0 official, 1 behind the scenes, 2 selfie, 3 stage, 4 concept, 5 holo, 6 signed.
+  Versions: 0 official, 1 behind the scenes, 2 selfie, 3 stage, 4 concept, 5 holo, 6 signed, 7 mythic (moving — can take a `video`).
+  Group cards: `grp-<group>-<n>` (0 = whole group, then the units listed in `UNITS`).
   Event card id = `ev-<event id>-<group>-<member index>`, e.g. `ev-xmas2026-bts-4` = Jimin, Christmas.
   Only use images you have the right to use, and fill in `credit` and `license`.

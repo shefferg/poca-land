@@ -1,11 +1,12 @@
-import { GROUPS, CARDS, PACK_COST, PITY } from '../data.js';
+import { GROUPS, CARDS, PACK_COST, PITY, RARITIES } from '../data.js';
 import { Icon } from './Icons.jsx';
 
 export function Packs({ game, onPreview }) {
   const can = game.points >= PACK_COST;
   const bars = [
     { label: 'נדיר מאוד ומעלה מובטח', n: game.pity.v, max: PITY.veryRare, color: 'var(--violet)' },
-    { label: 'אגדי מובטח', n: game.pity.l, max: PITY.legendary, color: 'var(--gold)' }
+    { label: 'אגדי מובטח', n: game.pity.l, max: PITY.legendary, color: 'var(--gold)' },
+    { label: 'מיתי מובטח', n: game.pity.m || 0, max: PITY.mythic, color: '#FF6BE8' }
   ];
   const packs = [{ id: null, name: 'חבילה כללית', dot: '#FF3D8B', sub: `כל ${GROUPS.length} הלהקות` }].concat(
     GROUPS.map((g) => {
@@ -23,7 +24,7 @@ export function Packs({ game, onPreview }) {
           </div>
         ))}
       </div>
-      <p className="note" style={{ fontSize: 13 }}>כל חבילה: קלף אחד · {PACK_COST} נק׳ · סיכויים: רגיל 55% · נדיר 28% · נדיר מאוד 13% · אגדי 4%. מונה ההבטחה משותף לכל החבילות. קלף כפול הופך לאבקת כוכבים.</p>
+      <p className="note" style={{ fontSize: 13 }}>כל חבילה: קלף אחד · {PACK_COST} נק׳ · סיכויים: {RARITIES.map((r) => `${r.label} ${r.weight}%`).join(' · ')}. מונה ההבטחה משותף לכל החבילות. קלף כפול הופך לאבקת כוכבים.</p>
       {!can && <div className="warn">חסרות לך {PACK_COST - game.points} נקודות לחבילה — שחק/י במשחקים כדי לצבור.</div>}
       <div className="packs">
         {packs.map((p) => (

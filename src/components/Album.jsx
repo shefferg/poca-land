@@ -20,11 +20,19 @@ export function Album({ game, onOpen, onToggleBias }) {
     s.cards.push(c);
   });
   const gidx = Object.fromEntries(GROUPS.map((g, i) => [g.id, i]));
-  sections.sort((a, b) => gidx[a.gid] - gidx[b.gid] || (game.biases[b.key] ? 1 : 0) - (game.biases[a.key] ? 1 : 0) || a.idx - b.idx);
+  const isGrp = (x) => x.key.startsWith('grp-');
+  sections.sort((a, b) => gidx[a.gid] - gidx[b.gid] || (isGrp(b) ? 1 : 0) - (isGrp(a) ? 1 : 0) || (game.biases[b.key] ? 1 : 0) - (game.biases[a.key] ? 1 : 0) || a.idx - b.idx);
 
   return (
     <div className="wrap">
-      <div className="chips" role="group" aria-label="סינון לפי להקה">
+      <label className="group-select">
+        <span className="note">להקה</span>
+        <select value={group} onChange={(e) => setGroup(e.target.value)}>
+          <option value="all">הכול ({count(CARDS)})</option>
+          {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name} ({count(CARDS.filter((c) => c.gid === g.id))})</option>)}
+        </select>
+      </label>
+      <div className="chips group-chips" role="group" aria-label="סינון לפי להקה">
         <button className="chip" aria-pressed={group === 'all'} onClick={() => setGroup('all')}>הכול <span className="n">{count(CARDS)}</span></button>
         {GROUPS.map((g) => (
           <button key={g.id} className="chip" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>
@@ -41,11 +49,20 @@ export function Album({ game, onOpen, onToggleBias }) {
         ))}
       </div>
       <div className="progress" style={{ marginTop: 4 }}><div style={{ width: `${shown.length ? Math.round(ownedN / shown.length * 100) : 0}%`, background: 'var(--pink)' }} /></div>
-      <div className="note" style={{ marginTop: 6 }}>נאספו {ownedN} מתוך {shown.length} קלפים · 7 קלפים לכל חבר: 3 רגילים, 2 נדירים, נדיר מאוד ואגדי</div>
+      <div className="note" style={{ marginTop: 6 }}>נאספו {ownedN} מתוך {shown.length} קלפים · 8 קלפים לכל חבר: 3 רגילים, 2 נדירים, נדיר מאוד, אגדי ומיתי (קלף בתנועה), ועוד קלפים קבוצתיים לכל להקה</div>
 
       {sections.map((s) => {
         const on = !!game.biases[s.key], ult = game.biasKey === s.key;
         const n = s.cards.filter((c) => own[c.id]).length;
+        if (isGrp(s)) return (
+          <section key={s.key}>
+            <div className="section-head">
+              <span className="name">קלפים קבוצתיים <span className="grp">{s.group}</span></span>
+              <span className="note" style={{ color: n === s.cards.length ? 'var(--green)' : undefined }}>{n}/{s.cards.length}</span>
+            </div>
+            <div className="grid">{s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} showName onOpen={onOpen} />)}</div>
+          </section>
+        );
         return (
           <section key={s.key}>
             <div className="section-head">
