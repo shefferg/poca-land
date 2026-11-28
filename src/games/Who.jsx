@@ -18,16 +18,21 @@ const NAMES = BANDS.flatMap((g) => g.m.map((name, i) => ({ name, gid: g.id, phot
 const WITH_PHOTO = NAMES.filter((x) => x.photo);
 const ROUNDS = 25;
 
-function makeRound(prev) {
-  // About every other round is someone with a photo (while there are only a few photos)
-  const from = WITH_PHOTO.length > 1 && Math.random() < 0.5 ? WITH_PHOTO : NAMES;
-  let q; do { q = from[Math.floor(Math.random() * from.length)]; } while (prev && q.name === prev.name);
+// used: names already asked in this game — each person comes up only once per game
+function makeRound(used) {
+  const fresh = NAMES.filter((x) => !used.has(x.name));
+  const freshPhoto = fresh.filter((x) => x.photo);
+  // People with a photo come first, mixed in about every other round
+  const from = freshPhoto.length && Math.random() < 0.5 ? freshPhoto : fresh;
+  const q = from[Math.floor(Math.random() * from.length)];
+  used.add(q.name);
   const others = shuffle(BANDS.filter((g) => g.id !== q.gid)).slice(0, 4);
   return { ...q, opts: shuffle(others.concat(BANDS.find((g) => g.id === q.gid))) };
 }
 
 export function Who({ mult, award, track, onExit, onAgain }) {
-  const [q, setQ] = useState(() => makeRound(null));
+  const used = useRef(new Set());
+  const [q, setQ] = useState(() => makeRound(used.current));
   const [round, setRound] = useState(1);
   const [picked, setPicked] = useState(null);
   const [st, setSt] = useState({ lives: 3, score: 0, streak: 0, best: 0, correct: 0, gain: 0, ok: false });
@@ -43,7 +48,7 @@ export function Who({ mult, award, track, onExit, onAgain }) {
     setSt(ns); setPicked(gid);
     next.current = setTimeout(() => {
       if (ns.lives <= 0 || round >= ROUNDS) { setRes({ ...award('who', ns.score), ...ns }); track('whoStreak', ns.best, 'max'); track('games'); }
-      else { setQ(makeRound(q)); setRound(round + 1); setPicked(null); }
+      else { setQ(makeRound(used.current)); setRound(round + 1); setPicked(null); }
     }, 1100);
   };
 
