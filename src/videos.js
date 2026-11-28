@@ -27,6 +27,7 @@ export const VIDEOS = {
   itzy: [['fE2h3lGlOsk', 'WANNABE'], ['pNfTK39k55U', 'DALLA DALLA'], ['wTowEKjDGkU', 'Not Shy']],
   nmixx: [['3GWscde8rM8', 'O.O'], ['7UecFm_bSTU', 'DASH'], ['EmeW6li6bbo', 'Blue Valentine']],
   zb1: [['trzeUClQIIg', 'In Bloom'], ['AZoZbtI67Yk', 'CRUSH'], ['7QGRDC7ngpE', 'TOP 5']],
+  kiiikiii: [['hAEfi_SKTEU', 'I DO ME'], ['hnCd1RyTaOA', 'BTG'], ['UsbRoaH6y-Q', 'Pop Off Pop Off'], ['zhHB4dZTChw', '404 (New Era)'], ['u5wMLWs6LSs', 'DANCING ALONE'], ['8NpCghW0Hkw', 'GROUNDWORK'], ['UAdxlj4Cgjw', 'DEBUT SONG']],
   treasure: [['ZJaKdBBzUYk', 'JIKJIN'], ['gxeyC1cPJsA', 'BONA BONA'], ['aPd9exmH17o', 'HELLO']],
   // Soloists: key is the member key of the solo group (solo-<index>)
   'solo-0': [['jeqdYqsrsA0', 'Good Day'], ['D1PvIWdJ8xo', 'Blueming'], ['42Gtm4-Ax2U', 'Twenty-three']],

@@ -25,6 +25,7 @@ export const GROUPS = [
       { id: 'nmixx', name: 'NMIXX', hue: 175, dot: '#6BE8D2', m: ['Lily', 'Haewon', 'Sullyoon', 'Bae', 'Jiwoo', 'Kyujin'] },
       { id: 'zb1', name: 'ZEROBASEONE', hue: 230, dot: '#8FA8FF', m: ['Hanbin', 'Jiwoong', 'Matthew', 'Taerae', 'Gunwook'] },
       { id: 'treasure', name: 'TREASURE', hue: 200, dot: '#7FD0FF', m: ['Hyunsuk', 'Jihoon', 'Yoshi', 'Junkyu', 'Jaehyuk', 'Asahi', 'Doyoung', 'Haruto', 'Jeongwoo', 'Junghwan'] },
+      { id: 'kiiikiii', name: 'KiiiKiii', hue: 330, dot: '#FFB3D9', m: ['Jiyu', 'Leesol', 'Sui', 'Haum', 'Kya'] },
       { id: 'solo', name: 'סולו', solo: true, hue: 40, dot: '#FFE08A', m: ['IU', 'PSY', 'Taeyeon', 'Taemin', 'Sunmi', 'Zico'] }
     ];
 
@@ -73,6 +74,14 @@ export const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
 // [tag, question, [correct, wrong, wrong, wrong]]
 export const TRIVIA = [
+      ['KiiiKiii', 'לאיזו חברה שייכת KiiiKiii?', ['Starship Entertainment', 'HYBE', 'JYP Entertainment', 'SM Entertainment']],
+      ['KiiiKiii', 'באיזו שנה ערכה KiiiKiii את הופעת הבכורה?', ['2025', '2024', '2023', '2026']],
+      ['KiiiKiii', 'כמה חברות יש ב-KiiiKiii?', ['5', '4', '6', '7']],
+      ['KiiiKiii', 'מה שם אלבום הבכורה (EP) של KiiiKiii?', ['Uncut Gem', 'Delulu Pack', 'Super Real Me', 'I\'ve Ive']],
+      ['KiiiKiii', 'איזה שיר יצא לפני הבכורה של KiiiKiii, כהפתעה?', ['I DO ME', 'BTG', 'DANCING ALONE', 'Pop Off Pop Off']],
+      ['KiiiKiii', 'איך נקרא הפאנדום של KiiiKiii?', ['TiiiKiii', 'DIVE', 'GLLIT', 'NSWER']],
+      ['KiiiKiii', 'מה המשמעות של השם KiiiKiii?', ['צליל של צחקוק', 'מפתח', 'כוכב', 'חלום']],
+      ['KiiiKiii', 'איזו להקה מאותה חברה הייתה קבוצת הבנות הקודמת לפני KiiiKiii?', ['IVE', 'ITZY', 'aespa', 'ILLIT']],
       ['BTS', 'באיזו שנה ערכו BTS את הופעת הבכורה שלהם?', ['2013', '2012', '2014', '2015']],
       ['BTS', 'מהו שיר הבכורה של BTS?', ['No More Dream', 'Fire', 'Dope', 'Boy In Luv']],
       ['BTS', 'כמה חברים יש ב-BTS?', ['7', '5', '6', '9']],

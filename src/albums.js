@@ -2074,5 +2074,19 @@ export const ALBUMS = {
    "roHWN9fL2SM",
    "긴 소원"
   ]
+ ],
+ "kiiikiii": [
+  [
+   "Uncut Gem",
+   "2025",
+   "hnCd1RyTaOA",
+   "BTG"
+  ],
+  [
+   "Delulu Pack",
+   "2026",
+   "zhHB4dZTChw",
+   "404 (New Era)"
+  ]
  ]
 };
