@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as store from './store.js';
 import { Icon } from './components/Icons.jsx';
 import { Album } from './components/Album.jsx';
+import { Shop } from './components/Shop.jsx';
 import { Onboarding } from './components/Onboarding.jsx';
 import { Packs } from './components/Packs.jsx';
 import { PackPreview } from './components/PackPreview.jsx';
@@ -19,6 +20,7 @@ const TABS = [
   { id: 'games', label: 'משחקים', title: 'משחקים', icon: Icon.games },
   { id: 'album', label: 'אלבום', title: 'האלבום שלי', icon: Icon.album },
   { id: 'packs', label: 'חבילות', title: 'חבילות', icon: Icon.packs },
+  { id: 'shop', label: 'חנות', title: 'חנות', icon: Icon.shop },
   // Events are paused for now (the code stays; add this line back to show the tab):
   // { id: 'events', label: 'אירועים', title: 'אירועים', icon: Icon.event }
 ];
@@ -89,6 +91,10 @@ export default function App() {
             <div className="pill" title="נקודות"><Icon.star /><span>{game.points} נק׳</span></div>
           </div>
         </header>
+        {tab === 'shop' && <Shop game={game}
+          onCapsule={() => { const r = store.buyCapsule(ref.current); if (!r) return null; setGame(r.state); return r; }}
+          onClawPay={() => { const s = store.payClaw(ref.current); if (!s) return false; setGame(s); return true; }}
+          onClawWin={(id) => { const r = store.winLightstick(ref.current, id); setGame(r.state); return r; }} />}
         {tab === 'packs' && <Packs game={game} onPreview={previewPack} />}
         {tab === 'album' && <Album key={albumStart || 'a'} start={albumStart} game={game} onOpen={(card) => setModal({ card })} onPacks={() => setTab('packs')} onToggleBias={(k) => setGame(store.toggleBias(ref.current, k))} />}
         {tab === 'games' && <Games game={game} mult={mult} award={award} track={track} />}

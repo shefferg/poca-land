@@ -1,6 +1,7 @@
 // Game state: what the player owns and the rules that change it.
 // Everything is kept in localStorage, so no sign-in is needed.
 import { LIVE_CARDS, liveEventCards } from './live.js';
+import { CAPSULE_COST, CLAW_COST, rollCapsule } from './shop.js';
 import { CARDS, RARITIES, PACK_COST, PITY, DECAY, EVENTS, EVENT_CARDS, MISSIONS, eventStatus } from './data.js';
 
 const KEY = 'pocaland-v1';
@@ -186,4 +187,20 @@ export function openEventPack(s, evId, gid) {
   let state = { ...s, dust: s.dust + gain, owned: { ...s.owned, [card.id]: (s.owned[card.id] || 0) + 1 }, events: { ...(s.events || {}), [evId]: { ...e, tokens: e.tokens - ev.packCost } } };
   state = track(state, 'eventPacks');
   return { state, card, dup, gain };
+}
+
+// ---- Shop ----
+export function buyCapsule(s) {
+  if (s.points < CAPSULE_COST) return null;
+  const item = rollCapsule(), gacha = { ...(s.gacha || {}) };
+  gacha[item.id] = (gacha[item.id] || 0) + 1;
+  return { state: { ...s, points: s.points - CAPSULE_COST, gacha }, item, isNew: gacha[item.id] === 1, count: gacha[item.id] };
+}
+export function payClaw(s) {
+  return s.points < CLAW_COST ? null : { ...s, points: s.points - CLAW_COST };
+}
+export function winLightstick(s, id) {
+  const lightsticks = { ...(s.lightsticks || {}) };
+  lightsticks[id] = (lightsticks[id] || 0) + 1;
+  return { state: { ...s, lightsticks }, isNew: lightsticks[id] === 1, count: lightsticks[id] };
 }
