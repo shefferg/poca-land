@@ -93,8 +93,9 @@ export default {
         content = String(f.get('b64') || '').replace(/[^A-Za-z0-9+/=]/g, '');
         if (content.length > 21_000_000) return out({ error: 'too-big' }, 400);
         const head = atob(content.slice(0, 32));
-        if (!/ftyp|moov|wide|mdat/.test(head.slice(4, 8))) return out({ error: 'bad-type' }, 400);
-        ext = 'mp4';
+        ext = f.get('ext') === 'webm' ? 'webm' : 'mp4';
+        const isWebm = head.charCodeAt(0) === 0x1a && head.charCodeAt(1) === 0x45 && head.charCodeAt(2) === 0xdf && head.charCodeAt(3) === 0xa3;
+        if (ext === 'webm' ? !isWebm : !/ftyp|moov|wide|mdat/.test(head.slice(4, 8))) return out({ error: 'bad-type' }, 400);
       } else {
         const img = f.get('image');
         if (!img || typeof img === 'string') return out({ error: 'no-image' }, 400);

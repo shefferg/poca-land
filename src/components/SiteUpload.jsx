@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { GROUPS } from '../data.js';
 import { UPLOAD_URL } from '../config.js';
 import { cardImageFrom } from '../mycards.js';
+import { prepareVideo } from '../videoprep.js';
 
 // Send a photo to be added to the site as a real card for everyone (after the site owner approves it on GitHub)
 const ERRORS = { full: 'לחבר/ה הזה כבר יש את כל הקלפים האפשריים (או שכבר יש לו/ה קלף אגיו).', 'too-big': 'הקובץ גדול מדי.', 'bad-type': 'סוג קובץ לא נתמך — תמונה JPG / PNG, או סרטון MP4.', 'bad-member': 'בחרו להקה וחבר/ה.' };
@@ -17,7 +18,8 @@ export function SiteUpload({ initialImage, initialName, initialGroup, onClose })
   const [hp, setHp] = useState('');
   const [kind, setKind] = useState('photo'); // photo | video
   const [vinfo, setVinfo] = useState(null); // { dur, err }
-  const [state, setState] = useState('form'); // form | sending | done | error
+  const [state, setState] = useState('form');
+  const [prog, setProg] = useState(0); // form | sending | done | error
   const [err, setErr] = useState('');
   const g = GROUPS.find((x) => x.id === gid);
   const preview = file ? URL.createObjectURL(file) : null;
@@ -40,7 +42,12 @@ export function SiteUpload({ initialImage, initialName, initialGroup, onClose })
       const who = mi === 'band' ? (g.solo ? '' : `${g.name} (קבוצתי)`) : g.m[+mi];
       fd.append('gid', gid); fd.append('mi', mi); fd.append('member', who); fd.append('group', g.solo ? who : g.name);
       fd.append('credit', credit); fd.append('by', by); fd.append('website', hp);
-      if (kind === 'video') { fd.append('kind', 'video'); fd.append('b64', await toB64(file)); }
+      if (kind === 'video') {
+        setState('preparing');
+        const { blob, ext } = await prepareVideo(file, setProg);
+        setState('sending');
+        fd.append('kind', 'video'); fd.append('ext', ext); fd.append('b64', await toB64(blob));
+      }
       else fd.append('image', await cardImageFrom(file), 'card.jpg');
       const r = await fetch(UPLOAD_URL, { method: 'POST', body: fd });
       const j = await r.json().catch(() => ({}));
@@ -92,7 +99,7 @@ export function SiteUpload({ initialImage, initialName, initialGroup, onClose })
             {vinfo?.err && <p className="warn">{vinfo.err}</p>}
             {err && <p className="warn">{err}</p>}
             <div className="actions">
-              <button className="btn pink" disabled={!file || !gid || mi === '' || state === 'sending' || (kind === 'video' && !vinfo?.dur)} onClick={send}>{state === 'sending' ? 'שולח…' : 'שליחה לאישור'}</button>
+              <button className="btn pink" disabled={!file || !gid || mi === '' || state === 'sending' || state === 'preparing' || (kind === 'video' && !vinfo?.dur)} onClick={send}>{state === 'preparing' ? `מכין את הסרטון… ${Math.round(prog * 100)}%` : state === 'sending' ? 'שולח…' : 'שליחה לאישור'}</button>
               <button className="btn ghost" onClick={onClose}>ביטול</button>
             </div>
           </>

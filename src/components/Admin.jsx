@@ -14,6 +14,17 @@ const call = async (action, pw, body) => {
   return j;
 };
 
+// GitHub serves files that aren't on the site yet as plain downloads, which browsers won't play — so load it and play it from memory
+function PendingVideo({ src }) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    let u, alive = true;
+    fetch(src).then((r) => r.blob()).then((b) => { if (!alive) return; u = URL.createObjectURL(new Blob([b], { type: /\.webm$/.test(src) ? 'video/webm' : 'video/mp4' })); setUrl(u); }).catch(() => {});
+    return () => { alive = false; if (u) URL.revokeObjectURL(u); };
+  }, [src]);
+  return url ? <video src={url} autoPlay loop muted playsInline /> : <div className="admin-vload">טוען סרטון…</div>;
+}
+
 export function Admin({ onClose }) {
   const [pw, setPw] = useState(() => { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } });
   const [ok, setOk] = useState(false);
@@ -66,7 +77,7 @@ export function Admin({ onClose }) {
             <div className="admin-list">
               {list?.map((it) => (
                 <div key={it.pr} className="admin-item">
-                  {it.video || /\.mp4$/.test(it.image) ? <video src={it.image} autoPlay loop muted playsInline controls /> : <img src={it.image} alt="" />}
+                  {it.video || /\.(mp4|webm)$/.test(it.image) ? <PendingVideo src={it.image} /> : <img src={it.image} alt="" />}
                   <div className="admin-info">
                     <b dir="auto">{it.member || it.title}</b>
                     <span dir="auto">{it.group}</span>

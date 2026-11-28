@@ -684,3 +684,4 @@ div.cell:hover { transform: none; }
 .admin-r { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
 .admin-r select { padding: 4px 8px; border-radius: 8px; background: #1d1a2b; border: 1px solid rgba(255,255,255,.2); font: inherit; font-weight: 800; }
 .admin-r select option { color: #fff; }
+.admin-vload { width: 100px; aspect-ratio: 5 / 7; border-radius: 10px; background: #000; display: grid; place-items: center; font-size: 11px; flex: none; }

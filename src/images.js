@@ -9,13 +9,13 @@ const extra = import.meta.glob('./cards/*.credit.json', { eager: true, import: '
 const credits = { ...baseCredits };
 for (const [path, c] of Object.entries(extra)) credits[path.split('/').pop().replace('.credit.json', '')] = c;
 
-const files = import.meta.glob('./cards/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP,mp4,MP4}', { eager: true, query: '?url', import: 'default' });
+const files = import.meta.glob('./cards/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP,mp4,MP4,webm}', { eager: true, query: '?url', import: 'default' });
 
 const photos = {}, videos = {};
 for (const [path, url] of Object.entries(files)) {
   const name = path.split('/').pop();
   const id = name.replace(/\.[^.]+$/, '');
-  if (/\.mp4$/i.test(name)) videos[id] = url; else photos[id] = url;
+  if (/\.(mp4|webm)$/i.test(name)) videos[id] = url; else photos[id] = url;
 }
 
 export function cardImage(id) {
