@@ -60,6 +60,7 @@ export function Admin({ onClose }) {
   const [q, setQ] = useState('');
   const [gone, setGone] = useState({}); // cards deleted in this session
   const [askDel, setAskDel] = useState(null);
+  const [delErr, setDelErr] = useState({}); // id → why deleting failed
   const [same, setSame] = useState({}); // pr → id of a card on the site that looks the same
   useEffect(() => { (list || []).forEach((it) => { if (same[it.pr] === undefined && !/\.(mp4|webm)$/.test(it.image)) { setSame((x) => ({ ...x, [it.pr]: null })); findSame(it.image).then((id) => setSame((x) => ({ ...x, [it.pr]: id || false }))); } }); }, [list]); // eslint-disable-line
   const [at, setAt] = useState('');
@@ -84,11 +85,13 @@ export function Admin({ onClose }) {
   };
   const del = async (c) => {
     setBusy((b) => ({ ...b, [c.id]: 'del' }));
+    setDelErr((x) => ({ ...x, [c.id]: '' }));
     try { await call('delete', pw, { id: c.id }); setGone((g) => ({ ...g, [c.id]: true })); setMsg(`🗑 ${c.member} (${c.vname}) נמחק — ייעלם מהאתר בעוד כ-2 דקות.`); }
     catch (e) {
-      setMsg(e.code === 'bad-action' ? 'השליח ב-Cloudflare עוד לא מעודכן — צריך להדביק בו את הקוד החדש (Edit code ← Deploy).'
+      const why = (e.code === 'bad-action' ? 'השליח ב-Cloudflare עוד לא מעודכן — צריך להדביק בו את הקוד החדש (Edit code ← Deploy).'
         : e.code === 'not-found' ? 'הקלף כבר לא נמצא באתר (אולי כבר נמחק — רעננו את הדף).'
-        : `המחיקה נכשלה (${e.code || 'אין חיבור'}${e.status ? ' ' + e.status : ''}).`);
+        : `המחיקה נכשלה (${e.code || e.message || 'אין חיבור'}${e.status ? ' ' + e.status : ''}).`);
+      setMsg(why); setDelErr((x) => ({ ...x, [c.id]: why }));
     }
     setBusy((b) => { const n = { ...b }; delete n[c.id]; return n; }); setAskDel(null);
   };
@@ -114,7 +117,7 @@ export function Admin({ onClose }) {
             {tab === 'site' ? (
               <>
                 <input className="admin-search" placeholder="חיפוש לפי שם או להקה…" value={q} onChange={(e) => setQ(e.target.value)} />
-                {msg && <p className="note">{msg}</p>}
+                {msg && <p className="note admin-msg">{msg}</p>}
                 <div className="admin-grid">
                   {siteCards.map((c) => {
                     const im = cardImage(c.id);
@@ -126,6 +129,7 @@ export function Admin({ onClose }) {
                         {askDel === c.id
                           ? <span className="admin-del-ask"><button className="btn pink" disabled={!!busy[c.id]} onClick={() => del(c)}>{busy[c.id] ? '…' : 'כן, למחוק'}</button><button className="btn ghost" onClick={() => setAskDel(null)}>לא</button></span>
                           : <button className="btn ghost admin-del" onClick={() => setAskDel(c.id)}>🗑 מחיקה</button>}
+                        {delErr[c.id] && <small className="admin-dup">{delErr[c.id]}</small>}
                       </div>
                     );
                   })}
