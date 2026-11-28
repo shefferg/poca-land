@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { UPLOAD_URL } from '../config.js';
 import { RARITIES, VERSIONS } from '../data.js';
 import { hasImage, mediaIds, cardImage } from '../images.js';
-import { LIVE_CARDS } from '../live.js';
+import { LIVE_CARDS, LIVE_GROUPS } from '../live.js';
+import { packImage } from '../packs.js';
 
 // Admin mode: approve or reject cards people sent to the site. The password is checked by the upload worker.
 const KEY = 'pocaland-admin';
@@ -45,6 +46,41 @@ async function findSame(url) {
   const fp = await fingerprint(url); if (!fp) return null;
   for (const { id, fp: o } of await siteFingerprints()) { if (!o) continue; let d = 0; for (let i = 0; i < fp.length; i++) if (fp[i] !== o[i]) d++; if (d <= 30) return id; }
   return null;
+}
+
+// band photo → JPEG of at most 1200px, as base64
+const packB64 = async (file) => {
+  const img = await createImageBitmap(file), k = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+};
+
+function PackRow({ g, pw }) {
+  const cur = packImage(g.id);
+  const [file, setFile] = useState(null);
+  const [credit, setCredit] = useState('');
+  const [state, setState] = useState(''); // '', sending, done, error
+  const prev = file ? URL.createObjectURL(file) : cur?.url;
+  const send = async () => {
+    setState('sending');
+    try { await call('pack', pw, { gid: g.id, b64: await packB64(file), credit }); setState('done'); }
+    catch (e) { setState('error'); }
+  };
+  return (
+    <div className="admin-item admin-pack">
+      {prev ? <img src={prev} alt="" /> : <div className="admin-vload">אין תמונה</div>}
+      <div className="admin-info">
+        <b>{g.name}</b>
+        <small>{cur ? 'יש תמונה לחבילה' : '⚠️ אין עדיין תמונה לחבילה'}</small>
+        <input type="file" accept="image/*" onChange={(e) => { setFile(e.target.files[0] || null); setState(''); }} />
+        {file && <input placeholder="קרדיט / מאיפה התמונה (לא חובה)" value={credit} onChange={(e) => setCredit(e.target.value)} maxLength={200} />}
+        {file && <div className="admin-btns"><button className="btn pink" disabled={state === 'sending' || state === 'done'} onClick={send}>{state === 'sending' ? 'מעלה…' : state === 'done' ? '✓ הועלה' : cur ? 'החלפת התמונה' : 'העלאה לחבילה'}</button></div>}
+        {state === 'done' && <small className="ok-msg">יופיע על החבילה בעוד כ-2 דקות.</small>}
+        {state === 'error' && <small className="admin-dup">ההעלאה נכשלה. נסו שוב.</small>}
+      </div>
+    </div>
+  );
 }
 
 export function Admin({ onClose }) {
@@ -113,8 +149,14 @@ export function Admin({ onClose }) {
             <div className="seg site-up-kind admin-tabs">
               <button className={tab === 'pending' ? 'on' : ''} onClick={() => setTab('pending')}>מחכים לאישור{list?.length ? ` (${list.length})` : ''}</button>
               <button className={tab === 'site' ? 'on' : ''} onClick={() => setTab('site')}>קלפים באתר</button>
+              <button className={tab === 'packs' ? 'on' : ''} onClick={() => setTab('packs')}>תמונות חבילות</button>
             </div>
-            {tab === 'site' ? (
+            {tab === 'packs' ? (
+              <div className="admin-list">
+                <p className="note">תמונה של כל הלהקה יחד — מופיעה על החבילה. התמונה עולה ישר לאתר (בלי אישור נוסף).</p>
+                {[...LIVE_GROUPS].sort((a, b) => !!packImage(a.id) - !!packImage(b.id)).map((g) => <PackRow key={g.id} g={g} pw={pw} />)}
+              </div>
+            ) : tab === 'site' ? (
               <>
                 <input className="admin-search" placeholder="חיפוש לפי שם או להקה…" value={q} onChange={(e) => setQ(e.target.value)} />
                 {msg && <p className="note admin-msg">{msg}</p>}

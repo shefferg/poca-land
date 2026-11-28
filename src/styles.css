@@ -696,3 +696,6 @@ div.cell:hover { transform: none; }
 .admin-del-ask { display: flex; gap: 4px; }
 .admin-del-ask .btn { font-size: 11px; padding: 4px 6px; min-height: 0; flex: 1; }
 .admin-msg { position: sticky; top: 0; z-index: 2; background: #17141f; padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); }
+.admin-pack img, .admin-pack .admin-vload { width: 130px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; flex: none; }
+.admin-pack input { max-width: 100%; font-size: 12px; }
+.admin-tabs button { font-size: 13px; }

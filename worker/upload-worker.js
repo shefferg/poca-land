@@ -77,6 +77,31 @@ export default {
           await gh(`/git/refs/heads/${info.head.ref}`, { method: 'DELETE' });
           return out({ ok: true });
         }
+        if (action === 'pack') {
+          // a band photo for the band's pack, straight onto the site (admin only)
+          const { gid, b64: content, credit } = await req.json();
+          if (!/^[a-z0-9]{1,20}$/.test(String(gid))) return out({ error: 'bad-band' }, 400);
+          const data = String(content || '').replace(/[^A-Za-z0-9+/=]/g, '');
+          if (!data || data.length > 4_000_000) return out({ error: 'too-big' }, 400);
+          const head = Uint8Array.from(atob(data.slice(0, 16)), (ch) => ch.charCodeAt(0));
+          if (!(head[0] === 0xff && head[1] === 0xd8)) return out({ error: 'bad-type' }, 400);
+          const ls = await (await gh(`/contents/src/packs?ref=${BRANCH}`)).json();
+          const shaOf = (name) => (Array.isArray(ls) ? ls.find((x) => x.name === name)?.sha : undefined);
+          // any old photo of this band in another format goes away
+          for (const x of (Array.isArray(ls) ? ls : []).filter((x) => x.name !== `${gid}.jpg` && new RegExp(`^${gid}\\.(jpeg|png|webp)$`).test(x.name))) {
+            await gh(`/contents/src/packs/${x.name}`, { method: 'DELETE', body: JSON.stringify({ message: `Pack photo ${gid}: replace`, sha: x.sha, branch: BRANCH }) });
+          }
+          const sha = shaOf(`${gid}.jpg`);
+          const put = await gh(`/contents/src/packs/${gid}.jpg`, { method: 'PUT', body: `{"message":"Pack photo for ${gid} (admin)","branch":"${BRANCH}",${sha ? `"sha":"${sha}",` : ''}"content":"${data}"}` });
+          if (!put.ok) return out({ error: 'github', status: put.status }, 502);
+          const c = String(credit || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 200);
+          if (c) {
+            const json = b64(new TextEncoder().encode(JSON.stringify({ credit: c, license: '' }, null, 2)));
+            const csha = shaOf(`${gid}.credit.json`);
+            await gh(`/contents/src/packs/${gid}.credit.json`, { method: 'PUT', body: JSON.stringify({ message: `Pack photo credit for ${gid}`, content: json, branch: BRANCH, ...(csha ? { sha: csha } : {}) }) });
+          }
+          return out({ ok: true });
+        }
         if (action === 'delete') {
           // remove a card that's already on the site (its photo/video and credit file)
           const { id } = await req.json();
