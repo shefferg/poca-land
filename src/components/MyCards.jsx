@@ -65,6 +65,18 @@ function Maker({ onDone, onClose }) {
   );
 }
 
+// Sends the card's original photo out of the phone (share sheet, or a download) so it can be added to the site for everyone
+async function exportCard(c) {
+  const ext = (c.image?.type || 'image/jpeg').split('/')[1].replace('jpeg', 'jpg');
+  const fname = `${[c.group, c.name].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]/g, '') || 'card'}.${ext}`;
+  const file = new File([c.image], fname, { type: c.image?.type || 'image/jpeg' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: `POCA·LAND – ${c.name}` }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(file), a = document.createElement('a');
+  a.href = u; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
+
 export function MyCards() {
   const [cards, setCards] = useState([]);
   const [making, setMaking] = useState(false);
@@ -92,6 +104,7 @@ export function MyCards() {
         <div className="overlay" role="dialog" aria-modal="true" aria-label={open.name}>
           <div className="flipwrap"><MyCardFace card={open} big /></div>
           <div className="actions">
+            <button className="btn pink" onClick={() => exportCard(open)}>📤 שליחה להוספה לאתר</button>
             <button className="btn ghost" onClick={async () => { if (confirm('למחוק את הקלף?')) { await deleteMyCard(open.id); setOpen(null); reload(); } }}>מחיקה</button>
             <button className="btn light" onClick={() => setOpen(null)}>סגור</button>
           </div>
