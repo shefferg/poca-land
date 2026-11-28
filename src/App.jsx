@@ -105,7 +105,7 @@ export default function App() {
             <div className="pill" title="נקודות"><Icon.star /><span>{game.points} נק׳</span></div>
           </div>
         </header>
-        {tab === 'album' && <Album game={game} onOpen={(card) => setModal({ card })} onToggleBias={(k) => setGame(store.toggleBias(ref.current, k))} />}
+        {game.onboarded && tab === 'album' && <Album game={game} onOpen={(card) => setModal({ card })} onToggleBias={(k) => setGame(store.toggleBias(ref.current, k))} />}
         {tab === 'games' && <Games game={game} mult={mult} award={award} track={track} />}
         {tab === 'packs' && <Packs game={game} onPreview={previewPack} />}
         {tab === 'events' && <Events game={game} onClaim={(ev, m) => setGame(store.claimMission(ref.current, ev, m))} onPreviewEventPack={previewEventPack} onOpenCard={(card) => setModal({ card })} />}

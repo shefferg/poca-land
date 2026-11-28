@@ -3,13 +3,16 @@ import { GROUPS } from '../data.js';
 import { shuffle } from '../store.js';
 import { Result, ExitButton } from './Common.jsx';
 
-const NAMES = GROUPS.flatMap((g) => g.m.map((name) => ({ name, gid: g.id })));
+const BANDS = GROUPS.filter((g) => !g.solo);
+// Names that appear in more than one group (e.g. Haechan, Doyoung) are skipped — the answer would be ambiguous.
+const count = {}; BANDS.forEach((g) => g.m.forEach((n) => { count[n] = (count[n] || 0) + 1; }));
+const NAMES = BANDS.flatMap((g) => g.m.filter((n) => count[n] === 1).map((name) => ({ name, gid: g.id })));
 const ROUNDS = 25;
 
 function makeRound(prev) {
   let q; do { q = NAMES[Math.floor(Math.random() * NAMES.length)]; } while (prev && q.name === prev.name);
-  const others = shuffle(GROUPS.filter((g) => g.id !== q.gid)).slice(0, 4);
-  return { ...q, opts: shuffle(others.concat(GROUPS.find((g) => g.id === q.gid))) };
+  const others = shuffle(BANDS.filter((g) => g.id !== q.gid)).slice(0, 4);
+  return { ...q, opts: shuffle(others.concat(BANDS.find((g) => g.id === q.gid))) };
 }
 
 export function Who({ mult, award, track, onExit, onAgain }) {

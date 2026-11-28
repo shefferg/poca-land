@@ -4,7 +4,7 @@ import { CardMini } from './Cards.jsx';
 import { Icon } from './Icons.jsx';
 
 export function Album({ game, onOpen, onToggleBias }) {
-  const [group, setGroup] = useState('all');
+  const [group, setGroup] = useState(() => (game.biasKey ? game.biasKey.split('-')[0] : GROUPS[0].id));
   const [rar, setRar] = useState('all');
   const own = game.owned;
   const count = (list) => `${list.filter((c) => own[c.id]).length}/${list.length}`;

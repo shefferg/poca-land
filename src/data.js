@@ -16,7 +16,16 @@ export const GROUPS = [
       { id: 'txt', name: 'TXT', hue: 190, dot: '#7FE8FF', m: ['Soobin', 'Yeonjun', 'Beomgyu', 'Taehyun', 'Hueningkai'] },
       { id: 'ateez', name: 'ATEEZ', hue: 30, dot: '#FFA96B', m: ['Hongjoong', 'Seonghwa', 'Yunho', 'Yeosang', 'San', 'Mingi', 'Wooyoung', 'Jongho'] },
       { id: 'idle', name: 'i-dle', hue: 345, dot: '#FF9EC4', m: ['Miyeon', 'Minnie', 'Soyeon', 'Yuqi', 'Shuhua'] },
-      { id: 'bm', name: 'BABYMONSTER', hue: 255, dot: '#C9A6FF', m: ['Ruka', 'Pharita', 'Asa', 'Ahyeon', 'Rami', 'Rora', 'Chiquita'] }
+      { id: 'bm', name: 'BABYMONSTER', hue: 255, dot: '#C9A6FF', m: ['Ruka', 'Pharita', 'Asa', 'Ahyeon', 'Rami', 'Rora', 'Chiquita'] },
+      { id: 'nct127', name: 'NCT 127', hue: 120, dot: '#9BE86B', m: ['Johnny', 'Taeyong', 'Yuta', 'Doyoung', 'Jaehyun', 'Jungwoo', 'Haechan'] },
+      { id: 'nctdream', name: 'NCT DREAM', hue: 135, dot: '#B8F28A', m: ['Renjun', 'Jeno', 'Haechan', 'Jaemin', 'Chenle', 'Jisung'] },
+      { id: 'exo', name: 'EXO', hue: 210, dot: '#B9C7D8', m: ['Xiumin', 'Suho', 'Lay', 'Baekhyun', 'Chen', 'Chanyeol', 'D.O.', 'Kai', 'Sehun'] },
+      { id: 'rv', name: 'Red Velvet', hue: 355, dot: '#FF6B7A', m: ['Irene', 'Seulgi', 'Wendy', 'Joy', 'Yeri'] },
+      { id: 'itzy', name: 'ITZY', hue: 320, dot: '#FF7AD9', m: ['Yeji', 'Lia', 'Ryujin', 'Chaeryeong', 'Yuna'] },
+      { id: 'nmixx', name: 'NMIXX', hue: 175, dot: '#6BE8D2', m: ['Lily', 'Haewon', 'Sullyoon', 'Bae', 'Jiwoo', 'Kyujin'] },
+      { id: 'zb1', name: 'ZEROBASEONE', hue: 230, dot: '#8FA8FF', m: ['Hanbin', 'Jiwoong', 'Matthew', 'Taerae', 'Gunwook'] },
+      { id: 'treasure', name: 'TREASURE', hue: 200, dot: '#7FD0FF', m: ['Hyunsuk', 'Jihoon', 'Yoshi', 'Junkyu', 'Jaehyuk', 'Asahi', 'Doyoung', 'Haruto', 'Jeongwoo', 'Junghwan'] },
+      { id: 'solo', name: 'סולו', solo: true, hue: 40, dot: '#FFE08A', m: ['IU', 'PSY', 'Taeyeon', 'Taemin', 'Sunmi', 'Zico'] }
     ];
 
 export const RARITIES = [
@@ -53,10 +62,14 @@ export const UNITS = {
   bts: [['Rap Line', ['RM', 'SUGA', 'j-hope'], 2], ['Vocal Line', ['Jin', 'Jimin', 'V', 'Jung Kook'], 2]],
   skz: [['3RACHA', ['Bang Chan', 'Changbin', 'HAN'], 2], ['Danceracha', ['Lee Know', 'Hyunjin', 'Felix'], 2], ['Vocalracha', ['Seungmin', 'I.N'], 2]],
   twice: [['MiSaMo', ['Momo', 'Sana', 'Mina'], 2]],
+  exo: [['EXO-CBX', ['Chen', 'Baekhyun', 'Xiumin'], 2]],
+  rv: [['Irene & Seulgi', ['Irene', 'Seulgi'], 2]],
+  nctdream: [['NCT JNJM', ['Jeno', 'Jaemin'], 2]],
+  treasure: [['T5', ['Jihoon', 'Junkyu', 'Jaehyuk', 'Doyoung', 'Junghwan'], 2]],
   svt: [['BSS', ['Hoshi', 'DK', 'Seungkwan'], 2], ['Hip-Hop Team', ['S.Coups', 'Wonwoo', 'Mingyu', 'Vernon'], 2], ['Vocal Team', ['Woozi', 'Jeonghan', 'Joshua', 'DK', 'Seungkwan'], 2], ['Performance Team', ['Hoshi', 'Jun', 'The8', 'Dino'], 2]]
 };
 GROUPS.forEach((g) => {
-  const list = [[`כל ${g.name}`, g.m, 3]].concat(UNITS[g.id] || []);
+  const list = (g.solo ? [] : [[`כל ${g.name}`, g.m, 3]]).concat(UNITS[g.id] || []);
   list.forEach(([name, members, r], k) => {
     const R = RARITIES[r];
     CARDS.push({
@@ -204,6 +217,18 @@ export const TRIVIA = [
       ['BABYMONSTER', 'לאיזו חברה שייכת BABYMONSTER?', ['YG Entertainment', 'JYP Entertainment', 'SM Entertainment', 'Source Music']],
       ['BABYMONSTER', 'איך נקרא הפאנדום של BABYMONSTER?', ['MONSTIEZ', 'Neverland', 'ATINY', 'BLINK']],
       ['BABYMONSTER', 'כמה חברות יש ב-BABYMONSTER?', ['7', '5', '6', '8']],
+      ['NCT 127', 'על שם מה נקראת NCT 127?', ['קו האורך של סיאול', 'מספר החברים בלהקה', 'תאריך הבכורה', 'מספר הבית של החברה']],
+      ['NCT DREAM', 'מהו שיר הבכורה של NCT DREAM?', ['Chewing Gum', 'Hot Sauce', 'Candy', 'Glitch Mode']],
+      ['EXO', 'באיזו שנה ערכו EXO את הופעת הבכורה שלהם?', ['2012', '2010', '2014', '2015']],
+      ['EXO', 'איך נקרא הפאנדום של EXO?', ['EXO-L', 'ReVeluv', 'NCTzen', 'ARMY']],
+      ['Red Velvet', 'איך נקרא הפאנדום של Red Velvet?', ['ReVeluv', 'MIDZY', 'NSWER', 'BLINK']],
+      ['Red Velvet', 'באיזו שנה ערכו Red Velvet את הופעת הבכורה שלהן?', ['2014', '2012', '2016', '2018']],
+      ['ITZY', 'מהו שיר הבכורה של ITZY?', ['DALLA DALLA', 'WANNABE', 'ICY', 'Not Shy']],
+      ['ITZY', 'איך נקרא הפאנדום של ITZY?', ['MIDZY', 'NSWER', 'ONCE', 'DIVE']],
+      ['NMIXX', 'איך נקרא הפאנדום של NMIXX?', ['NSWER', 'MIDZY', 'MY', 'GLLIT']],
+      ['NMIXX', 'מה שם אלבום הבכורה של NMIXX?', ['AD MARE', 'ENTWURF', 'Fe3O4', 'Heavy Serenade']],
+      ['ZEROBASEONE', 'דרך איזו תוכנית הוקמה ZEROBASEONE?', ['Boys Planet', 'I-LAND', 'Produce 101', 'R U Next?']],
+      ['TREASURE', 'איך נקרא הפאנדום של TREASURE?', ['Treasure Makers (Teume)', 'MONSTIEZ', 'ATINY', 'CARAT']],
       ['כללי', 'מה פירוש המילה "מקנה" (maknae) ב-K-pop?', ['החבר הצעיר ביותר', 'המנהיג', 'הזמר הראשי', 'הרקדן הראשי']],
       ['כללי', 'מה זה "קאמבק" ב-K-pop?', ['יציאה עם שיר או אלבום חדש', 'חזרה מהצבא', 'הופעה חוזרת באותה עיר', 'פירוק ואיחוד של להקה']],
       ['כללי', 'לאיזו להקה שייך הפאנדום ONCE?', ['TWICE', 'BLACKPINK', 'Red Velvet', 'aespa']],
