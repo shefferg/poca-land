@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { UPLOAD_URL } from '../config.js';
 import { RARITIES, VERSIONS } from '../data.js';
-import { hasImage } from '../images.js';
+import { hasImage, mediaIds, cardImage } from '../images.js';
 
 // Admin mode: approve or reject cards people sent to the site. The password is checked by the upload worker.
 const KEY = 'pocaland-admin';
@@ -25,6 +25,27 @@ function PendingVideo({ src }) {
   return url ? <video src={url} autoPlay loop muted playsInline /> : <div className="admin-vload">טוען סרטון…</div>;
 }
 
+// "Looks the same" check: a tiny fingerprint of each photo (difference hash), compared with every card on the site
+const fingerprint = (url) => new Promise((res) => {
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = 17; c.height = 16; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 17, 16);
+      const d = x.getImageData(0, 0, 17, 16).data, g = (i) => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11, bits = [];
+      for (let r = 0; r < 16; r++) for (let col = 0; col < 16; col++) bits.push(g(r * 17 + col) < g(r * 17 + col + 1));
+      res(bits);
+    } catch (e) { res(null); }
+  };
+  im.onerror = () => res(null); im.src = url;
+});
+let siteFps = null;
+const siteFingerprints = () => siteFps || (siteFps = Promise.all(mediaIds().filter((id) => cardImage(id)?.url).map(async (id) => ({ id, fp: await fingerprint(cardImage(id).url) }))));
+async function findSame(url) {
+  const fp = await fingerprint(url); if (!fp) return null;
+  for (const { id, fp: o } of await siteFingerprints()) { if (!o) continue; let d = 0; for (let i = 0; i < fp.length; i++) if (fp[i] !== o[i]) d++; if (d <= 30) return id; }
+  return null;
+}
+
 export function Admin({ onClose }) {
   const [pw, setPw] = useState(() => { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } });
   const [ok, setOk] = useState(false);
@@ -34,6 +55,8 @@ export function Admin({ onClose }) {
   const [busy, setBusy] = useState({});
   const [loading, setLoading] = useState(false);
   const [rar, setRar] = useState({}); // chosen rarity per upload
+  const [same, setSame] = useState({}); // pr → id of a card on the site that looks the same
+  useEffect(() => { (list || []).forEach((it) => { if (same[it.pr] === undefined && !/\.(mp4|webm)$/.test(it.image)) { setSame((x) => ({ ...x, [it.pr]: null })); findSame(it.image).then((id) => setSame((x) => ({ ...x, [it.pr]: id || false }))); } }); }, [list]); // eslint-disable-line
   const [at, setAt] = useState('');
 
   const load = async (p = pw) => {
@@ -83,6 +106,7 @@ export function Admin({ onClose }) {
                     <span dir="auto">{it.group}</span>
                     <small>קלף {it.id}{it.by ? ` · מאת ${it.by}` : ''}</small>
                     {it.credit && <small dir="auto">קרדיט: {it.credit}</small>}
+                    {same[it.pr] && <small className="admin-dup">⚠️ נראה כמו קלף שכבר קיים באתר ({same[it.pr]})</small>}
                     {(() => {
                       const sl = slotOf(it.id);
                       if (!sl || sl.j === 7) return <small className="admin-r" style={{ color: RARITIES[4].color }}>נדירות: {RARITIES[4].label} (סרטון)</small>;
