@@ -55,9 +55,10 @@ function findSoloist(text) {
   SOLO.m.forEach((m, i) => namesOf(`${SOLO.id}-${i}`, m).forEach((n) => { if (n.length > len && nameIn(text, n)) { best = i; len = n.length; } }));
   return best;
 }
+// Aegyo cards (7) are videos only: a video always goes there, a photo never does
 function versionFrom(text, isVideo) {
   if (isVideo) return 7;
-  for (const [idx, words] of VERSION_WORDS) if (words.some((w) => text.includes(norm(w)))) return idx;
+  for (const [idx, words] of VERSION_WORDS) if (words.some((w) => text.includes(norm(w)))) return idx === 7 ? null : idx;
   return null;
 }
 // The named version if it's free, otherwise the next card of this set without an image
