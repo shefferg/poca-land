@@ -17,7 +17,7 @@ const TABS = [
   { id: 'games', label: 'משחקים', title: 'משחקים', icon: Icon.games },
   { id: 'packs', label: 'חבילות', title: 'חבילות קלפים', icon: Icon.packs },
   { id: 'events', label: 'אירועים', title: 'אירועים', icon: Icon.event },
-  { id: 'listen', label: 'האזנה', title: 'שירים וקליפים', icon: Icon.listen }
+  { id: 'listen', label: 'קליפים', title: 'קליפים ושירים', icon: Icon.listen }
 ];
 
 export default function App() {
@@ -109,7 +109,7 @@ export default function App() {
         {tab === 'games' && <Games game={game} mult={mult} award={award} track={track} />}
         {tab === 'packs' && <Packs game={game} onPreview={previewPack} />}
         {tab === 'events' && <Events game={game} onClaim={(ev, m) => setGame(store.claimMission(ref.current, ev, m))} onPreviewEventPack={previewEventPack} onOpenCard={(card) => setModal({ card })} />}
-        {tab === 'listen' && <Listen />}
+        {tab === 'listen' && <Listen game={game} />}
       </main>
       {nav('bottomnav')}
       {modal && <CardModal key={modal.card.id + (modal.badge?.text || '')} card={modal.card} badge={modal.badge} game={game} onClose={() => setModal(null)} onCraft={craft} />}

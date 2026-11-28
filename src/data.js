@@ -68,14 +68,25 @@ export const UNITS = {
   treasure: [['T5', ['Jihoon', 'Junkyu', 'Jaehyuk', 'Doyoung', 'Junghwan'], 2]],
   svt: [['BSS', ['Hoshi', 'DK', 'Seungkwan'], 2], ['Hip-Hop Team', ['S.Coups', 'Wonwoo', 'Mingyu', 'Vernon'], 2], ['Vocal Team', ['Woozi', 'Jeonghan', 'Joshua', 'DK', 'Seungkwan'], 2], ['Performance Team', ['Hoshi', 'Jun', 'The8', 'Dino'], 2]]
 };
+// Band cards: 8 cards of the whole band, the same versions and rarities as member cards.
+// (Soloists don't need them: their own cards are already the "band".)
+GROUPS.filter((g) => !g.solo).forEach((g) => VERSIONS.forEach((v, j) => {
+  const r = RARITIES[v.r];
+  CARDS.push({
+    id: `band-${g.id}-${j}`, gid: g.id, mkey: `band-${g.id}`, group: g.name, member: g.name, members: g.m, kind: 'band',
+    vname: v.name, r: v.r, rarityLabel: r.label, rc: r.color, num: j + 1,
+    initial: g.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(),
+    bg: `linear-gradient(135deg, hsl(${g.hue + j * 5}, ${40 + v.r * 6}%, ${28 + j * 2}%), hsl(${g.hue + 40}, 45%, 20%))`
+  });
+}));
+// Unit cards (several members together). Ids start at 1 (grp-<band>-1 …).
 GROUPS.forEach((g) => {
-  const list = (g.solo ? [] : [[`כל ${g.name}`, g.m, 3]]).concat(UNITS[g.id] || []);
-  list.forEach(([name, members, r], k) => {
-    const R = RARITIES[r];
+  (UNITS[g.id] || []).forEach(([name, members, r], i) => {
+    const R = RARITIES[r], k = i + 1;
     CARDS.push({
       id: `grp-${g.id}-${k}`, gid: g.id, mkey: `grp-${g.id}`, group: g.name, member: name, members, kind: 'group',
-      vname: k === 0 ? 'כל הלהקה' : name, r, rarityLabel: R.label, rc: R.color, num: k + 1,
-      initial: k === 0 ? g.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() : name.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(),
+      vname: name, r, rarityLabel: R.label, rc: R.color, num: k,
+      initial: name.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(),
       bg: `linear-gradient(135deg, hsl(${g.hue}, 45%, 30%), hsl(${g.hue + 40}, 45%, 22%))`
     });
   });

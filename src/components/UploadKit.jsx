@@ -16,7 +16,7 @@ async function shrink(file) {
 }
 
 const ALL = CARDS.concat(EVENTS.flatMap((e) => EVENT_CARDS[e.id]));
-const label = (c) => `${c.member} · ${c.group} · ${c.vname}`;
+const label = (c) => (c.kind === 'band' ? `${c.group} · קלף להקה · ${c.vname}` : `${c.member} · ${c.group} · ${c.vname}`);
 const BY_LABEL = Object.fromEntries(ALL.map((c) => [label(c), c]));
 
 // Pick images, choose a card for each, and download one zip with correctly
@@ -24,6 +24,7 @@ const BY_LABEL = Object.fromEntries(ALL.map((c) => [label(c), c]));
 export function UploadKit() {
   const [items, setItems] = useState([]); // { file, url, card, credit, license }
   const [busy, setBusy] = useState(false);
+  const [bandOnly, setBandOnly] = useState(true);
 
   // Each file gets a card guessed from its name/folder; the user can change it.
   const add = (e) => {
@@ -32,7 +33,7 @@ export function UploadKit() {
       const taken = new Set(cur.filter((it) => it.card).map((it) => it.card.id));
       ALL.forEach((c) => { if (hasImage(c.id)) taken.add(c.id); });
       const added = files.map((file) => {
-        const g = guessCard(file.webkitRelativePath || file.name, taken);
+        const g = guessCard(file.webkitRelativePath || file.name, taken, { bandOnly });
         if (g.card) taken.add(g.card.id);
         return { file, url: URL.createObjectURL(file), card: g.card, text: g.card ? label(g.card) : '', why: g.card ? '' : g.why, credit: '', license: '' };
       });
@@ -75,7 +76,11 @@ export function UploadKit() {
         <li>לחצי "הורדת קובץ מוכן" — תקבלי קובץ zip. פתחי אותו.</li>
         <li>ב-GitHub, בתיקייה src/cards: Add file ← Upload files, גררי את כל הקבצים מתוך ה-zip ולחצי Commit changes.</li>
       </ol>
-      <p className="note" style={{ fontSize: 14 }}>טיפ: תני לקבצים שמות פשוטים — <b>Felix.jpg</b>, <b>Felix הולו.jpg</b>, <b>Jimin כריסמס.jpg</b>, <b>3RACHA.jpg</b> — והקלף ייבחר לבד. אפשר גם תיקייה לכל להקה (למשל תיקייה בשם Stray Kids). סרטון mp4 הולך לקלף המיתי.</p>
+      <p className="note" style={{ fontSize: 14 }}>טיפ: תיקייה לכל להקה או אמן, בשם שלהם (למשל <b>TWICE</b>, <b>NCT DREAM</b>, <b>IU</b>) — כמו התיקיות של gallery-dl. אפשר לבחור את התיקייה הראשית עם כל התיקיות בבת אחת. כל להקה מקבלת עד 8 תמונות, לפי הסדר מהקלף הרגיל ועד המיתי. סרטון mp4 הולך לקלף המיתי.</p>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+        <input type="checkbox" checked={bandOnly} onChange={(e) => setBandOnly(e.target.checked)} style={{ width: 18, height: 18 }} />
+        תמונות בתיקייה של להקה הולכות לקלפי הלהקה (גם אם מופיע בשם הקובץ שם של חבר)
+      </label>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <label className="btn pink" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', position: 'relative' }}>
           בחירת תמונות

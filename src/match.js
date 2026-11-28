@@ -4,8 +4,17 @@
 //   "Felix - הולו.jpg", "felix holo" -> Felix, holo card
 //   "Stray Kids/Felix מיתי.mp4"      -> Felix, mythic (moving) card
 //   "Jimin christmas.jpg"            -> Jimin, Christmas event card
-//   "3RACHA.jpg", "כל BTS.jpg"       -> unit / whole-group cards
+//   "3RACHA.jpg"                     -> unit card
+//   "TWICE/anything.jpg" (band mode) -> TWICE band cards, one after another
+//   "IU/anything.jpg"                -> IU's cards (soloists)
 import { GROUPS, CARDS, VERSIONS, EVENTS, EVENT_CARDS } from './data.js';
+
+// Other names a folder may have (for example the names used on Wikimedia Commons)
+const ALIASES = {
+  txt: ['Tomorrow X Together'], idle: ['(G)I-dle', 'gidle'], zb1: ['ZB1'], skz: ['SKZ'], svt: ['SVT'],
+  nct127: ['NCT127'], nctdream: ['NCTDream'], lsf: ['Lesserafim'], bm: ['Baby Monster'],
+  'solo-0': ['IU (vocalist)'], 'solo-3': ['Lee Tae-min', 'Lee Taemin'], 'solo-5': ['Zico (rapper)']
+};
 
 const norm = (s) => s.toLowerCase().normalize('NFKC').replace(/[_\-.()[\]·,]+/g, ' ').replace(/\s+/g, ' ').trim();
 const squash = (s) => norm(s).replace(/[^a-z0-9֐-׿]/g, '');
@@ -31,57 +40,83 @@ const VERSION_WORDS = [
 ];
 const EVENT_WORDS = { xmas: ['כריסמס', 'christmas', 'xmas'], halloween: ['הלווין', 'halloween'] };
 
-export function guessCard(path, taken = new Set()) {
+const BAND_GROUPS = GROUPS.filter((g) => !g.solo);
+const SOLO = GROUPS.find((g) => g.solo);
+const namesOf = (key, name) => [name, ...(ALIASES[key] || [])].map(squash).filter(Boolean).sort((x, y) => y.length - x.length);
+// Band whose name (or alias) appears in the text; longest name first ("NCT DREAM" before "NCT")
+function findBand(text) {
+  let best = null, len = 0;
+  BAND_GROUPS.forEach((g) => namesOf(g.id, g.name).forEach((n) => { if (n.length > len && nameIn(text, n)) { best = g; len = n.length; } }));
+  return best;
+}
+// Soloist whose name is the folder name (or appears in the text)
+function findSoloist(text) {
+  let best = null, len = 0;
+  SOLO.m.forEach((m, i) => namesOf(`${SOLO.id}-${i}`, m).forEach((n) => { if (n.length > len && nameIn(text, n)) { best = i; len = n.length; } }));
+  return best;
+}
+function versionFrom(text, isVideo) {
+  if (isVideo) return 7;
+  for (const [idx, words] of VERSION_WORDS) if (words.some((w) => text.includes(norm(w)))) return idx;
+  return null;
+}
+// The named version if it's free, otherwise the next card of this set without an image
+function pick(prefix, v, taken, isVideo) {
+  if (v !== null && !taken.has(`${prefix}-${v}`)) return v;
+  const last = isVideo ? 8 : 7; // photos fill cards 1–7 first; the moving card prefers a video
+  let j = VERSIONS.findIndex((_, k) => k < last && !taken.has(`${prefix}-${k}`));
+  if (j < 0) j = VERSIONS.findIndex((_, k) => !taken.has(`${prefix}-${k}`));
+  return j < 0 ? (v ?? 0) : j;
+}
+
+// bandOnly: every photo in a band's folder goes to that band's own cards (not to a member).
+export function guessCard(path, taken = new Set(), { bandOnly = false } = {}) {
   const parts = path.split(/[\\/]/);
   const file = parts.pop().replace(/\.[^.]+$/, '');
   const folder = parts.join(' ');
-  const text = norm(`${folder} ${file}`), fileN = norm(file), sq = squash(`${folder} ${file}`);
+  const text = norm(`${folder} ${file}`), fileN = norm(file);
   const isVideo = /\.(mp4|webm|mov)$/i.test(path);
 
-  // Group from folder or file name
-  const group = GROUPS.filter((g) => !g.solo).sort((a, b) => b.name.length - a.name.length).find((g) => sq.includes(squash(g.name)))
-    || (squash(folder).includes(squash('סולו')) || squash(folder).includes('solo') ? GROUPS.find((g) => g.solo) : null);
+  // Band or soloist: the folder decides first, then the file name
+  const folderBand = folder ? findBand(folder) : null;
+  const folderSolo = folder && !folderBand ? findSoloist(folder) : null;
+  const group = folderBand || (folderSolo !== null ? SOLO : null) || findBand(fileN)
+    || (squash(folder).includes(squash('סולו')) || squash(folder).includes('solo') ? SOLO : null);
 
-  // Unit and whole-group cards
-  const groupCards = CARDS.filter((c) => c.kind === 'group' && (!group || c.gid === group.id));
-  const unit = groupCards.filter((c) => c.num > 1).sort((a, b) => b.member.length - a.member.length).find((c) => squash(fileN).includes(squash(c.member)));
+  // Unit cards, when the file names one ("3RACHA.jpg")
+  const unit = CARDS.filter((c) => c.kind === 'group' && (!group || c.gid === group.id))
+    .sort((a, b) => b.member.length - a.member.length).find((c) => squash(fileN).includes(squash(c.member)));
   if (unit) return { card: unit, why: 'יחידה' };
+
+  // Event card for a soloist / member is handled below; band mode goes straight to band cards
+  const v0 = versionFrom(text, isVideo);
+  const bandCard = (g) => {
+    const j = pick(`band-${g.id}`, v0, taken, isVideo);
+    return { card: CARDS.find((c) => c.id === `band-${g.id}-${j}`), why: 'קלף להקה' };
+  };
+  if (bandOnly && group && !group.solo) return bandCard(group);
 
   // Member (longest name first, so "Jeongyeon" beats "Jeon…")
   const candidates = [];
-  GROUPS.forEach((g) => g.m.forEach((m, i) => {
+  if (folderSolo !== null) candidates.push({ g: SOLO, i: folderSolo, m: SOLO.m[folderSolo], len: 99 });
+  else GROUPS.forEach((g) => g.m.forEach((m, i) => {
     if (group && g.id !== group.id) return;
     const ms = squash(m);
     if (ms && nameIn(fileN, ms)) candidates.push({ g, i, m, len: ms.length });
   }));
   if (!candidates.length) {
-    if (group && /(^|\s)(כל|all|group|full|קבוצתי|ot\d+)(\s|$)/.test(text) || (group && squash(fileN) === squash(group.name))) {
-      const whole = CARDS.find((c) => c.id === `grp-${group.id}-0`);
-      if (whole) return { card: whole, why: 'כל הלהקה' };
-    }
-    return { card: null, why: group ? `לא זיהיתי חבר ב-${group.name}` : 'לא זיהיתי שם של חבר' };
+    if (group && !group.solo) return bandCard(group);
+    return { card: null, why: 'לא זיהיתי להקה או שם — שימי את התמונות בתיקייה עם שם הלהקה' };
   }
   const best = Math.max(...candidates.map((c) => c.len));
   const top = candidates.filter((c) => c.len === best);
-  const groupsOfTop = new Set(top.map((c) => c.g.id));
-  if (groupsOfTop.size > 1) return { card: null, why: `${top[0].m} נמצא ביותר מלהקה אחת — שימי את התמונה בתיקייה עם שם הלהקה` };
+  if (new Set(top.map((c) => c.g.id)).size > 1) return { card: null, why: `${top[0].m} נמצא ביותר מלהקה אחת — שימי את התמונה בתיקייה עם שם הלהקה` };
   const { g, i } = top[0];
 
   // Event card?
   const ev = EVENTS.find((e) => (EVENT_WORDS[e.id.replace(/\d+$/, '')] || []).some((w) => text.includes(w)));
-  if (ev) {
-    const card = EVENT_CARDS[ev.id].find((c) => c.gid === g.id && c.mkey === `${g.id}-${i}`);
-    return { card, why: ev.short };
-  }
+  if (ev) return { card: EVENT_CARDS[ev.id].find((c) => c.mkey === `${g.id}-${i}`), why: ev.short };
 
-  // Version
-  let v = null;
-  for (const [idx, words] of VERSION_WORDS) if (words.some((w) => text.includes(norm(w)))) { v = idx; break; }
-  if (isVideo) v = 7;
-  if (v === null) {
-    // No version named: take the first card of this member that isn't taken yet
-    v = VERSIONS.findIndex((_, j) => j < 7 && !taken.has(`${g.id}-${i}-${j}`));
-    if (v < 0) v = 0;
-  }
-  return { card: CARDS.find((c) => c.id === `${g.id}-${i}-${v}`), why: VERSIONS[v].name };
+  const j = pick(`${g.id}-${i}`, v0, taken, isVideo);
+  return { card: CARDS.find((c) => c.id === `${g.id}-${i}-${j}`), why: VERSIONS[j].name };
 }

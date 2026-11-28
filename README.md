@@ -29,6 +29,8 @@ Pushing to `main` builds and deploys to GitHub Pages via `.github/workflows/depl
 - Card images: drop files into `src/cards/` named after the card id (e.g. `bts-4-0.jpg`); credits go in `src/cards/credits.json`. Open the site with `?cards` for a searchable list of every card id and an upload kit: pick images, choose the card for each, and download a zip with correctly named files and an updated credits.json.
   Card id = `<group>-<member index>-<version index>`, e.g. `bts-4-0` = Jimin, official.
   Versions: 0 official, 1 behind the scenes, 2 selfie, 3 stage, 4 concept, 5 holo, 6 signed, 7 mythic (moving — can take a `video`).
-  Group cards: `grp-<group>-<n>` (0 = whole group, then the units listed in `UNITS`).
+  Band cards: `band-<group>-<0-7>` (8 cards of the whole band, same versions as member cards).
+  Unit cards: `grp-<group>-<n>` (n from 1, the units listed in `UNITS`).
+- **Videos** — official YouTube MVs per band/soloist in `src/videos.js` (YouTube video id + title).
   Event card id = `ev-<event id>-<group>-<member index>`, e.g. `ev-xmas2026-bts-4` = Jimin, Christmas.
   Only use images you have the right to use, and fill in `credit` and `license`.

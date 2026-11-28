@@ -19,7 +19,14 @@ export function initialState() {
 export function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (s && s.owned) return { ...initialState(), ...s, pity: { m: 0, ...s.pity } };
+    if (s && s.owned) {
+      // The old single "whole band" card (grp-<band>-0) became the band's legendary card.
+      Object.keys(s.owned).forEach((id) => {
+        const m = /^grp-(.+)-0$/.exec(id);
+        if (m) { s.owned[`band-${m[1]}-6`] = (s.owned[`band-${m[1]}-6`] || 0) + s.owned[id]; delete s.owned[id]; }
+      });
+      return { ...initialState(), ...s, pity: { m: 0, ...s.pity } };
+    }
   } catch (e) { /* storage unavailable */ }
   return initialState();
 }

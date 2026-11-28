@@ -21,7 +21,9 @@ export function Album({ game, onOpen, onToggleBias }) {
   });
   const gidx = Object.fromEntries(GROUPS.map((g, i) => [g.id, i]));
   const isGrp = (x) => x.key.startsWith('grp-');
-  sections.sort((a, b) => gidx[a.gid] - gidx[b.gid] || (isGrp(b) ? 1 : 0) - (isGrp(a) ? 1 : 0) || (game.biases[b.key] ? 1 : 0) - (game.biases[a.key] ? 1 : 0) || a.idx - b.idx);
+  const isBand = (x) => x.key.startsWith('band-');
+  const order = (x) => (isBand(x) ? 2 : isGrp(x) ? 1 : 0);
+  sections.sort((a, b) => gidx[a.gid] - gidx[b.gid] || order(b) - order(a) || (game.biases[b.key] ? 1 : 0) - (game.biases[a.key] ? 1 : 0) || a.idx - b.idx);
 
   return (
     <div className="wrap">
@@ -49,11 +51,20 @@ export function Album({ game, onOpen, onToggleBias }) {
         ))}
       </div>
       <div className="progress" style={{ marginTop: 4 }}><div style={{ width: `${shown.length ? Math.round(ownedN / shown.length * 100) : 0}%`, background: 'var(--pink)' }} /></div>
-      <div className="note" style={{ marginTop: 6 }}>נאספו {ownedN} מתוך {shown.length} קלפים · 8 קלפים לכל חבר: 3 רגילים, 2 נדירים, נדיר מאוד, אגדי ומיתי (קלף בתנועה), ועוד קלפים קבוצתיים לכל להקה</div>
+      <div className="note" style={{ marginTop: 6 }}>נאספו {ownedN} מתוך {shown.length} קלפים · 8 קלפי להקה ו-8 קלפים לכל חבר: 3 רגילים, 2 נדירים, נדיר מאוד, אגדי ומיתי (קלף בתנועה), ועוד קלפי יחידות</div>
 
       {sections.map((s) => {
         const on = !!game.biases[s.key], ult = game.biasKey === s.key;
         const n = s.cards.filter((c) => own[c.id]).length;
+        if (isBand(s)) return (
+          <section key={s.key}>
+            <div className="section-head">
+              <span className="name"><span className="dot" style={{ background: (GROUPS.find((g) => g.id === s.gid) || {}).dot }} /> {s.group} <span className="grp">קלפי הלהקה</span></span>
+              <span className="note" style={{ color: n === s.cards.length ? 'var(--green)' : undefined }}>{n}/{s.cards.length}</span>
+            </div>
+            <div className="grid">{s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} onOpen={onOpen} />)}</div>
+          </section>
+        );
         if (isGrp(s)) return (
           <section key={s.key}>
             <div className="section-head">
