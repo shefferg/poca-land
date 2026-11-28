@@ -66,7 +66,7 @@ function pick(prefix, v, taken, isVideo) {
   const last = isVideo ? 8 : 7; // photos fill cards 1–7 first; the moving card prefers a video
   let j = VERSIONS.findIndex((_, k) => k < last && !taken.has(`${prefix}-${k}`));
   if (j < 0) j = VERSIONS.findIndex((_, k) => !taken.has(`${prefix}-${k}`));
-  return j < 0 ? (v ?? 0) : j;
+  return j; // -1 = every card of this set already has an image
 }
 
 // bandOnly: every photo in a band's folder goes to that band's own cards (not to a member).
@@ -92,6 +92,7 @@ export function guessCard(path, taken = new Set(), { bandOnly = false } = {}) {
   const v0 = versionFrom(text, isVideo);
   const bandCard = (g) => {
     const j = pick(`band-${g.id}`, v0, taken, isVideo);
+    if (j < 0) return { card: null, full: true, why: `כבר יש תמונה לכל 8 הקלפים של ${g.name}` };
     return { card: CARDS.find((c) => c.id === `band-${g.id}-${j}`), why: 'קלף להקה' };
   };
   if (bandOnly && group && !group.solo) return bandCard(group);
@@ -118,5 +119,6 @@ export function guessCard(path, taken = new Set(), { bandOnly = false } = {}) {
   if (ev) return { card: EVENT_CARDS[ev.id].find((c) => c.mkey === `${g.id}-${i}`), why: ev.short };
 
   const j = pick(`${g.id}-${i}`, v0, taken, isVideo);
+  if (j < 0) return { card: null, full: true, why: `כבר יש תמונה לכל 8 הקלפים של ${g.m[i]}` };
   return { card: CARDS.find((c) => c.id === `${g.id}-${i}-${j}`), why: VERSIONS[j].name };
 }

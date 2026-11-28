@@ -28,14 +28,15 @@ export function UploadKit() {
 
   // Each file gets a card guessed from its name/folder; the user can change it.
   const add = (e) => {
-    const files = Array.from(e.target.files || []).filter((f) => /^(image|video)\//.test(f.type));
+    // Photos (not logos in SVG) and short videos only; long videos are too heavy for a card.
+    const files = Array.from(e.target.files || []).filter((f) => (/^image\//.test(f.type) && !/svg/.test(f.type)) || (/^video\/(mp4|webm)/.test(f.type) && f.size < 15e6));
     setItems((cur) => {
       const taken = new Set(cur.filter((it) => it.card).map((it) => it.card.id));
       ALL.forEach((c) => { if (hasImage(c.id)) taken.add(c.id); });
       const added = files.map((file) => {
         const g = guessCard(file.webkitRelativePath || file.name, taken, { bandOnly });
         if (g.card) taken.add(g.card.id);
-        return { file, url: URL.createObjectURL(file), card: g.card, text: g.card ? label(g.card) : '', why: g.card ? '' : g.why, credit: '', license: '' };
+        return { file, url: URL.createObjectURL(file), card: g.card, text: g.card ? label(g.card) : '', why: g.card ? '' : g.why, full: !!g.full, credit: '', license: '' };
       });
       return cur.concat(added);
     });
@@ -44,15 +45,27 @@ export function UploadKit() {
   const [allCredit, setAllCredit] = useState('');
   const [allLicense, setAllLicense] = useState('');
   const update = (i, patch) => setItems((cur) => cur.map((it, k) => (k === i ? { ...it, ...patch } : it)));
-  const remove = (i) => setItems((cur) => cur.filter((_, k) => k !== i));
-  const ready = items.length > 0 && items.every((it) => it.card);
+  // Re-pick cards for everything not chosen by hand, in order (so deleting a logo frees its card).
+  const reguess = (list) => {
+    const taken = new Set(list.filter((it) => it.manual && it.card).map((it) => it.card.id));
+    ALL.forEach((c) => { if (hasImage(c.id)) taken.add(c.id); });
+    return list.map((it) => {
+      if (it.manual) return it;
+      const g = guessCard(it.file.webkitRelativePath || it.file.name, taken, { bandOnly });
+      if (g.card) taken.add(g.card.id);
+      return { ...it, card: g.card, text: g.card ? label(g.card) : '', why: g.card ? '' : g.why, full: !!g.full };
+    });
+  };
+  const remove = (i) => setItems((cur) => reguess(cur.filter((_, k) => k !== i)));
+  const use = items.filter((it) => it.card); // images without a card are left out of the zip
+  const ready = use.length > 0;
   const dupIds = (() => { const seen = {}; const d = new Set(); items.forEach((it) => { if (!it.card) return; const key = it.card.id + (it.file.type.startsWith('video') ? 'v' : ''); if (seen[key]) d.add(key); seen[key] = 1; }); return d; })();
 
   const download = async () => {
     setBusy(true);
     const zip = new JSZip();
     const credits = { ...existingCredits };
-    for (const it of items) {
+    for (const it of use) {
       const video = it.file.type.startsWith('video');
       if (video) zip.file(`${it.card.id}.mp4`, it.file);
       else zip.file(`${it.card.id}.jpg`, await shrink(it.file));
@@ -109,7 +122,7 @@ export function UploadKit() {
               : <img src={it.url} alt="" style={{ width: 64, height: 90, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }} />}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
               <input list="card-list" placeholder="איזה קלף? התחילי להקליד שם, למשל Felix" value={it.text} aria-label="בחירת קלף" style={inp}
-                onChange={(e) => update(i, { text: e.target.value, card: BY_LABEL[e.target.value] || null })} />
+                onChange={(e) => update(i, { text: e.target.value, card: BY_LABEL[e.target.value] || null, manual: true })} />
               {it.card ? <span className="note" style={{ color: 'var(--green)' }}>✓ יישמר בשם <code dir="ltr">{it.card.id}.{it.file.type.startsWith('video') ? 'mp4' : 'jpg'}</code> · {label(it.card)}</span>
                 : <span className="note" style={{ color: 'var(--gold)' }}>{it.why ? `${it.why} — ` : ''}בחרי קלף מהרשימה שנפתחת</span>}
               {dup && <span className="note" style={{ color: 'var(--pink2)' }}>כבר בחרת את הקלף הזה לתמונה אחרת</span>}
@@ -123,9 +136,13 @@ export function UploadKit() {
         );
       })}
       {items.length > 0 && (
-        <button className="btn cyan" disabled={!ready || busy || dupIds.size > 0} onClick={download} style={{ alignSelf: 'flex-start' }}>
-          {busy ? 'מכינה…' : `הורדת קובץ מוכן (${items.length} קבצים)`}
-        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
+          <button className="btn cyan" disabled={!ready || busy || dupIds.size > 0} onClick={download}>
+            {busy ? 'מכינה…' : `הורדת קובץ מוכן (${use.length} תמונות)`}
+          </button>
+          {dupIds.size > 0 && <span className="note" style={{ color: 'var(--pink2)' }}>יש {dupIds.size} קלפים שנבחרו לשתי תמונות (מסומנים במסגרת ורודה) — תקני או מחקי אחת מהן כדי להמשיך.</span>}
+          {items.length > use.length && <span className="note" style={{ color: 'var(--gold)' }}>{items.length - use.length} תמונות בלי קלף לא ייכנסו לקובץ{items.some((it) => it.full) ? ' (חלקן כי כבר יש 8 תמונות ללהקה)' : ''}.</span>}
+        </div>
       )}
       <p className="note">השתמשי רק בתמונות שמותר לך להשתמש בהן. הקרדיט מופיע בגב הקלף.</p>
     </section>
