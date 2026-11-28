@@ -83,6 +83,20 @@ export function openPack(s, gid) {
   return { state: track(state, 'packs'), card, dup, gain };
 }
 
+// Buy one card: points for regular cards, the event's tokens for event cards.
+export const priceOf = (card) => (card.event ? EVENTS.find((e) => e.id === card.event)?.packCost || 2 : RARITIES[card.r].price);
+export function buyCard(s, card) {
+  if (s.owned[card.id]) return null;
+  const price = priceOf(card);
+  if (card.event) {
+    const e = evState(s, card.event);
+    if (e.tokens < price) return null;
+    return track({ ...s, owned: { ...s.owned, [card.id]: 1 }, events: { ...(s.events || {}), [card.event]: { ...e, tokens: e.tokens - price } } }, 'eventPacks');
+  }
+  if (s.points < price) return null;
+  return track({ ...s, points: s.points - price, owned: { ...s.owned, [card.id]: 1 } }, 'packs');
+}
+
 export function craft(s, card) {
   const cost = RARITIES[card.r].craft;
   if (s.dust < cost || s.owned[card.id]) return null;

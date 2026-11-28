@@ -1,98 +1,87 @@
 import { useState } from 'react';
 import { LIVE_GROUPS as GROUPS, LIVE_CARDS as CARDS, RARITIES } from '../data.js';
+import { priceOf } from '../store.js';
 import { CardMini } from './Cards.jsx';
-import { Icon } from './Icons.jsx';
+import { MyCards } from './MyCards.jsx';
 
-export function Album({ game, onOpen, onToggleBias }) {
+// Two parts: "My album" (cards you have + cards you made) and "Cards to buy" (single cards for points).
+export function Album({ game, onOpen }) {
+  const own = game.owned;
+  const mine = CARDS.filter((c) => own[c.id]);
+  const shop = CARDS.filter((c) => !own[c.id]);
+  const [mode, setMode] = useState(mine.length ? 'mine' : 'shop');
   const [group, setGroup] = useState('all');
   const [rar, setRar] = useState('all');
-  const own = game.owned;
-  const count = (list) => `${list.filter((c) => own[c.id]).length}/${list.length}`;
-
-  const inG = CARDS.filter((c) => group === 'all' || c.gid === group);
+  const base = mode === 'mine' ? mine : shop;
+  const groups = GROUPS.filter((g) => base.some((c) => c.gid === g.id));
+  const g = groups.some((x) => x.id === group) ? group : 'all';
+  const inG = base.filter((c) => g === 'all' || c.gid === g);
   const shown = inG.filter((c) => rar === 'all' || c.r === rar);
-  const ownedN = shown.filter((c) => own[c.id]).length;
+  const list = mode === 'shop' ? shown.slice().sort((a, b) => priceOf(a) - priceOf(b)) : shown;
 
+  // Group by band for "all", otherwise one grid
   const sections = [];
-  shown.forEach((c) => {
-    let s = sections[sections.length - 1];
-    if (!s || s.key !== c.mkey) { s = { key: c.mkey, gid: c.gid, member: c.member, group: c.group, cards: [], idx: sections.length }; sections.push(s); }
+  list.forEach((c) => {
+    let s = sections.find((x) => x.gid === c.gid);
+    if (!s) { s = { gid: c.gid, name: c.gid === 'solo' ? 'סולו' : c.group, dot: (GROUPS.find((x) => x.id === c.gid) || {}).dot, cards: [] }; sections.push(s); }
     s.cards.push(c);
   });
-  const gidx = Object.fromEntries(GROUPS.map((g, i) => [g.id, i]));
-  const isGrp = (x) => x.key.startsWith('grp-');
-  const isBand = (x) => x.key.startsWith('band-');
-  const order = (x) => (isBand(x) ? 2 : isGrp(x) ? 1 : 0);
-  sections.sort((a, b) => gidx[a.gid] - gidx[b.gid] || order(b) - order(a) || (game.biases[b.key] ? 1 : 0) - (game.biases[a.key] ? 1 : 0) || a.idx - b.idx);
 
   return (
     <div className="wrap">
-      <label className="group-select">
-        <span className="note">להקה</span>
-        <select value={group} onChange={(e) => setGroup(e.target.value)}>
-          <option value="all">הכול ({count(CARDS)})</option>
-          {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name} ({count(CARDS.filter((c) => c.gid === g.id))})</option>)}
-        </select>
-      </label>
-      <div className="chips group-chips" role="group" aria-label="סינון לפי להקה">
-        <button className="chip" aria-pressed={group === 'all'} onClick={() => setGroup('all')}>הכול <span className="n">{count(CARDS)}</span></button>
-        {GROUPS.map((g) => (
-          <button key={g.id} className="chip" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>
-            <span className="dot" style={{ background: g.dot }} />{g.name} <span className="n">{count(CARDS.filter((c) => c.gid === g.id))}</span>
-          </button>
-        ))}
+      <div className="seg" role="tablist" aria-label="חלק בדף הקלפים">
+        <button role="tab" aria-selected={mode === 'mine'} onClick={() => setMode('mine')}>האלבום שלי <span className="n">{mine.length}</span></button>
+        <button role="tab" aria-selected={mode === 'shop'} onClick={() => setMode('shop')}>קלפים לקנייה <span className="n">{shop.length}</span></button>
       </div>
-      <div className="chips" role="group" aria-label="סינון לפי נדירות">
-        <button className="chip soft" aria-pressed={rar === 'all'} onClick={() => setRar('all')}><span className="dot" style={{ background: '#F4F2FA' }} />כל הנדירויות <span className="n">{count(inG)}</span></button>
-        {RARITIES.map((r, i) => (
-          <button key={i} className="chip soft" aria-pressed={rar === i} onClick={() => setRar(i)}>
-            <span className="dot" style={{ background: r.color }} />{r.label} <span className="n">{count(inG.filter((c) => c.r === i))}</span>
-          </button>
-        ))}
-      </div>
-      <div className="progress" style={{ marginTop: 4 }}><div style={{ width: `${shown.length ? Math.round(ownedN / shown.length * 100) : 0}%`, background: 'var(--pink)' }} /></div>
-      <div className="note" style={{ marginTop: 6 }}>{shown.length} קלפים · {ownedN} באוסף שלך (מסומנים ב-✓). לחצו על קלף כדי לראות אותו בגדול ולהוסיף אותו לאוסף.</div>
 
-      {sections.map((s) => {
-        const on = !!game.biases[s.key], ult = game.biasKey === s.key;
-        const n = s.cards.filter((c) => own[c.id]).length;
-        if (isBand(s)) return (
-          <section key={s.key}>
-            <div className="section-head">
-              <span className="name"><span className="dot" style={{ background: (GROUPS.find((g) => g.id === s.gid) || {}).dot }} /> {s.group} <span className="grp">קלפי הלהקה</span></span>
-              <span className="note" style={{ color: n === s.cards.length ? 'var(--green)' : undefined }}>{n}/{s.cards.length}</span>
-            </div>
-            <div className="grid">{s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} reveal onOpen={onOpen} />)}</div>
-          </section>
-        );
-        if (isGrp(s)) return (
-          <section key={s.key}>
-            <div className="section-head">
-              <span className="name">קלפים קבוצתיים <span className="grp">{s.group}</span></span>
-              <span className="note" style={{ color: n === s.cards.length ? 'var(--green)' : undefined }}>{n}/{s.cards.length}</span>
-            </div>
-            <div className="grid">{s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} reveal showName onOpen={onOpen} />)}</div>
-          </section>
-        );
-        return (
-          <section key={s.key}>
-            <div className="section-head">
-              <div className="who">
-                <button className="heart" aria-pressed={on} aria-label={on ? `הסר את ${s.member} מהביאסים` : `סמן את ${s.member} כביאס`} title={on ? 'הסר מהביאסים' : 'סמן כביאס'} onClick={() => onToggleBias(s.key)}>
-                  <Icon.heart filled={on} />
-                </button>
-                <span className="name">{s.member} <span className="grp">{s.group}</span></span>
-                {ult && <span className="tag">אולטימטיבי</span>}
-                {on && !ult && <span className="tag" style={{ background: '#2A1A2C', color: '#FF5C9E' }}>ביאס</span>}
+      {mode === 'mine' && <MyCards />}
+
+      {base.length === 0 ? (
+        mode === 'mine'
+          ? <div className="box empty-box">עוד אין לך קלפים באלבום. <button className="link" onClick={() => setMode('shop')}>לקלפים לקנייה ←</button> — צוברים נקודות במשחקים וקונים.</div>
+          : <div className="box empty-box">יש לך את כל הקלפים! 🎉 קלפים חדשים יתווספו בקרוב.</div>
+      ) : (
+        <>
+          {mode === 'shop' && <p className="note" style={{ margin: '4px 0 12px' }}>יש לך <b style={{ color: 'var(--gold)' }}>{game.points} נק׳</b>. מחירים: {RARITIES.map((r) => `${r.label} ${r.price}`).join(' · ')}. לחצו על קלף כדי לראות אותו בגדול ולקנות.</p>}
+          {groups.length > 1 && (
+            <>
+              <label className="group-select">
+                <span className="note">להקה</span>
+                <select value={g} onChange={(e) => setGroup(e.target.value)}>
+                  <option value="all">הכול ({base.length})</option>
+                  {groups.map((x) => <option key={x.id} value={x.id}>{x.name} ({base.filter((c) => c.gid === x.id).length})</option>)}
+                </select>
+              </label>
+              <div className="chips group-chips" role="group" aria-label="סינון לפי להקה">
+                <button className="chip" aria-pressed={g === 'all'} onClick={() => setGroup('all')}>הכול <span className="n">{base.length}</span></button>
+                {groups.map((x) => (
+                  <button key={x.id} className="chip" aria-pressed={g === x.id} onClick={() => setGroup(x.id)}>
+                    <span className="dot" style={{ background: x.dot }} />{x.name} <span className="n">{base.filter((c) => c.gid === x.id).length}</span>
+                  </button>
+                ))}
               </div>
-              <span className="note" style={{ color: n === s.cards.length ? 'var(--green)' : undefined }}>{n}/{s.cards.length}</span>
-            </div>
-            <div className="grid">
-              {s.cards.map((c) => <CardMini key={c.id} card={c} owned={!!own[c.id]} reveal onOpen={onOpen} />)}
-            </div>
-          </section>
-        );
-      })}
+            </>
+          )}
+          <div className="chips" role="group" aria-label="סינון לפי נדירות">
+            <button className="chip soft" aria-pressed={rar === 'all'} onClick={() => setRar('all')}><span className="dot" style={{ background: '#F4F2FA' }} />כל הנדירויות</button>
+            {RARITIES.map((r, i) => inG.some((c) => c.r === i) && (
+              <button key={i} className="chip soft" aria-pressed={rar === i} onClick={() => setRar(i)}>
+                <span className="dot" style={{ background: r.color }} />{r.label} <span className="n">{inG.filter((c) => c.r === i).length}</span>
+              </button>
+            ))}
+          </div>
+          {sections.map((s) => (
+            <section key={s.gid}>
+              <div className="section-head"><span className="name"><span className="dot" style={{ background: s.dot }} /> {s.name}</span><span className="note">{s.cards.length}</span></div>
+              <div className="grid">
+                {s.cards.map((c) => mode === 'shop'
+                  ? <CardMini key={c.id} card={c} reveal showName={c.kind !== 'band'} price={priceOf(c)} canAfford={game.points >= priceOf(c)} onOpen={onOpen} />
+                  : <CardMini key={c.id} card={c} owned showName={c.kind !== 'band'} onOpen={onOpen} />)}
+              </div>
+            </section>
+          ))}
+        </>
+      )}
     </div>
   );
 }

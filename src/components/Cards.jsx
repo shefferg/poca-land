@@ -1,6 +1,7 @@
 import { VIDEOS } from '../videos.js';
 import { useState } from 'react';
-import { RARITIES } from '../data.js';
+import { RARITIES, EVENTS } from '../data.js';
+import { priceOf, eventState } from '../store.js';
 import { cardImage, hasImage } from '../images.js';
 import { Icon } from './Icons.jsx';
 
@@ -22,7 +23,7 @@ function Art({ card, img, big }) {
   );
 }
 
-export function CardMini({ card, owned: inCollection, onOpen, showName, reveal, static: isStatic }) {
+export function CardMini({ card, owned: inCollection, onOpen, showName, reveal, price, canAfford, static: isStatic }) {
   const owned = inCollection || (reveal && hasImage(card.id));
   const img = owned && cardImage(card.id);
   const Tag = isStatic ? 'div' : 'button';
@@ -44,18 +45,19 @@ export function CardMini({ card, owned: inCollection, onOpen, showName, reveal, 
         </div>
       )}
       <span className="lbl" style={{ color: owned ? '#E8E5F2' : '#6E6886' }}>{showName ? card.member : card.vname}</span>
+      {price != null && <span className="price" style={{ color: canAfford ? 'var(--gold)' : 'var(--dim)' }}>★ {price}</span>}
     </Tag>
   );
 }
 
-// Big card view: flip, holo shine for rare+ cards, craft for missing cards.
 // The clip that goes with a card: the band's MVs (or the soloist's), a different one per card number.
 function clipFor(card) {
   const list = VIDEOS[card.gid === 'solo' ? card.mkey.replace(/^ev-[^-]+-/, '') : card.gid] || [];
   return list.length ? list[(card.num || 1) % list.length] : null;
 }
 
-export function CardModal({ card, game, badge, onClose, onCraft }) {
+// Big card view: flip, holo shine for rare+ cards, buy for cards you don't have.
+export function CardModal({ card, game, badge, onClose, onBuy }) {
   const [flipped, setFlipped] = useState(false);
   const [clip, setClip] = useState(false);
   const video = clipFor(card);
@@ -63,7 +65,10 @@ export function CardModal({ card, game, badge, onClose, onCraft }) {
   const inCollection = !!game.owned[card.id];
   const owned = inCollection || hasImage(card.id);
   const img = owned && cardImage(card.id);
-  const cost = RARITIES[card.r].craft;
+  const cost = priceOf(card);
+  const ev = card.event && EVENTS.find((e) => e.id === card.event);
+  const wallet = ev ? eventState(game, ev.id).tokens : game.points;
+  const unit = ev ? ev.token : 'נק׳';
   const mythic = card.r === 4;
   const holo = owned && card.r >= 1 && !mythic;
   const rx = (50 - tilt.y) / 6, ry = (tilt.x - 50) / 5 + (flipped ? 180 : 0);
@@ -107,10 +112,9 @@ export function CardModal({ card, game, badge, onClose, onCraft }) {
       <div className="actions">
         {video && <button className="btn pink" onClick={() => setClip(!clip)}>{clip ? 'חזרה לקלף' : '▶ לצפייה בקליפ'}</button>}
         {owned && !clip && <button className="btn light" onClick={() => setFlipped(!flipped)}>הפוך קלף</button>}
-        {!inCollection && (card.event
-          ? <span className="note" style={{ alignSelf: 'center', fontSize: 14 }}>זמין רק בחבילות האירוע</span>
-          : <button className="btn violet" disabled={game.dust < cost} onClick={() => onCraft(card)}>הוסף לאוסף · {cost} אבקה</button>)}
-        {inCollection && <span className="note" style={{ alignSelf: 'center', color: 'var(--green)' }}>✓ באוסף שלך</span>}
+        {!inCollection && <button className="btn violet" disabled={wallet < cost} onClick={() => onBuy(card)}>קנה · {cost} {unit}</button>}
+        {inCollection && <span className="note" style={{ alignSelf: 'center', color: 'var(--green)' }}>✓ באלבום שלך</span>}
+        {!inCollection && wallet < cost && <span className="note" style={{ alignSelf: 'center', width: '100%', textAlign: 'center' }}>חסרים לך {cost - wallet} {unit} — {ev ? 'השלימו משימות באירוע' : 'שחקו במשחקים כדי לצבור'}.</span>}
         <button className="btn ghost" onClick={onClose}>סגור</button>
       </div>
     </div>

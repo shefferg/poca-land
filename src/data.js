@@ -29,11 +29,11 @@ export const GROUPS = [
     ];
 
 export const RARITIES = [
-  { label: 'רגיל', color: '#8A8AA3', weight: 55, dust: 5, craft: 30 },
-  { label: 'נדיר', color: '#3DD9FF', weight: 28, dust: 15, craft: 80 },
-  { label: 'נדיר מאוד', color: '#B98CFF', weight: 12, dust: 40, craft: 200 },
-  { label: 'אגדי', color: '#FFC94D', weight: 4, dust: 100, craft: 600 },
-  { label: 'מיתי', color: '#FF6BE8', weight: 1, dust: 250, craft: 1500, animated: true }
+  { label: 'רגיל', color: '#8A8AA3', weight: 55, dust: 5, craft: 30, price: 150 },
+  { label: 'נדיר', color: '#3DD9FF', weight: 28, dust: 15, craft: 80, price: 300 },
+  { label: 'נדיר מאוד', color: '#B98CFF', weight: 12, dust: 40, craft: 200, price: 600 },
+  { label: 'אגדי', color: '#FFC94D', weight: 4, dust: 100, craft: 600, price: 1200 },
+  { label: 'מיתי', color: '#FF6BE8', weight: 1, dust: 250, craft: 1500, price: 2500, animated: true }
 ];
 
 export const VERSIONS = [
@@ -287,8 +287,8 @@ export const MISSIONS = [
   { id: 'memory5', key: 'memoryGames', goal: 5, reward: 3, text: 'סיים/י 5 משחקי זיכרון' },
   { id: 'trivia30', key: 'triviaCorrect', goal: 30, reward: 3, text: 'ענה/י נכון על 30 שאלות טריוויה' },
   { id: 'who10', key: 'whoStreak', goal: 10, reward: 3, max: true, text: 'הגע/י לרצף של 10 ב"מי חבר הלהקה?"' },
-  { id: 'packs5', key: 'packs', goal: 5, reward: 2, text: 'פתח/י 5 חבילות' },
-  { id: 'eventPacks3', key: 'eventPacks', goal: 3, reward: 2, text: 'פתח/י 3 חבילות אירוע' }
+  { id: 'packs5', key: 'packs', goal: 3, reward: 2, text: 'קנה/י 3 קלפים' },
+  { id: 'eventPacks3', key: 'eventPacks', goal: 2, reward: 2, text: 'קנה/י 2 קלפי אירוע' }
 ];
 
 export const EVENT_CARDS = {};
