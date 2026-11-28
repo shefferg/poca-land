@@ -642,3 +642,5 @@ div.cell:hover { transform: none; }
 .cam-empty em { font-style: normal; font-size: 13px; padding: 6px 14px; border-radius: 999px; background: var(--c, #FF5C9E); color: #14111d; font-weight: 800; }
 .cam-empty:hover em { filter: brightness(1.1); }
 .cam-err { color: #FFB4B4; font-size: 12px; font-weight: 700; line-height: 1.4; max-width: 300px; }
+.cam-pick { margin-top: 4px; max-width: 260px; padding: 6px 10px; border-radius: 10px; background: #1d1a2b; color: #fff; border: 1px solid rgba(255,255,255,.2); font: inherit; font-size: 12px; }
+.cam-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

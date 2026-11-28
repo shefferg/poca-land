@@ -134,26 +134,49 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
   const attach = (el) => { video.current = el; if (el && stream.current && el.srcObject !== stream.current) { el.srcObject = stream.current; el.play().catch(() => {}); } };
   const stopCam = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; live.current = { ...live.current, frames: 0, lm: null, arms: null }; setCam(false); };
   useEffect(() => () => { stopCam(); cancelAnimationFrame(raf.current); g.current?.master?.disconnect(); }, []);
-  const toggleCam = async () => {
-    if (cam) { stopCam(); return; }
-    setCamMsg('');
+  const [cams, setCams] = useState([]); // all cameras on the device, for the picker
+  const [camId, setCamId] = useState(() => { try { return localStorage.getItem('pocaland-cam') || ''; } catch (e) { return ''; } });
+  const openStream = async (id) => navigator.mediaDevices.getUserMedia({ audio: false, video: id ? { deviceId: { exact: id } } : { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+  const listCams = async () => { try { const d = (await navigator.mediaDevices.enumerateDevices()).filter((x) => x.kind === 'videoinput'); setCams(d); return d; } catch (e) { return []; } };
+  const toggleCam = async (forceId) => {
+    if (cam && forceId === undefined) { stopCam(); return; }
+    if (cam) stopCam();
+    setCamMsg('פותח מצלמה…');
     if (!navigator.mediaDevices?.getUserMedia) { setCamMsg('הדפדפן הזה לא תומך במצלמה.'); return; }
     if (!window.isSecureContext) { setCamMsg('המצלמה עובדת רק בכתובת מאובטחת (https).'); return; }
-    try {
-      try { stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }); }
-      catch (e1) { if (e1.name === 'NotAllowedError' || e1.name === 'SecurityError') throw e1; stream.current = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
-      setCam(true);
-      if (!tracker) {
-        setCamMsg('טוען זיהוי תנועה…');
-        loadPose().then((t) => { setTracker(t); setCamMsg(''); }).catch(() => setCamMsg('המצלמה עובדת, אבל זיהוי התנועה לא נטען — אפשר לרקוד בלי ניקוד.'));
-      }
-    } catch (e) {
+    const want = typeof forceId === 'string' ? forceId : camId;
+    let st = null, err = null;
+    // try the chosen camera, then the default one, then every camera on the device (laptops often list an IR / virtual camera first)
+    const attempt = async (id) => { try { st = await openStream(id); return true; } catch (e) { err = e; return false; } };
+    const blocked = () => err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+    if (want) await attempt(want);
+    if (!st && !blocked()) await attempt('');
+    if (!st && !blocked()) { for (const d of await listCams()) { if (d.deviceId && d.deviceId !== want && await attempt(d.deviceId)) break; } }
+    if (!st && err?.name === 'NotReadableError') { await new Promise((r) => setTimeout(r, 800)); await attempt(''); }
+    if (!st) {
+      await listCams();
       const why = { NotAllowedError: 'הדפדפן חסם את המצלמה. לחצו על סמל המנעול ליד הכתובת ← מצלמה ← "אפשר", ואז רעננו את הדף.',
-        NotFoundError: 'לא נמצאה מצלמה במכשיר הזה.', NotReadableError: 'המצלמה תפוסה על ידי אפליקציה אחרת (זום, וואטסאפ וכו׳) — סגרו אותה ונסו שוב.',
-        SecurityError: 'הדף הזה לא מורשה להשתמש במצלמה. פתחו את האתר ישירות בדפדפן (כרום / ספארי).' }[e.name];
-      setCamMsg(why || `לא הצלחתי לפתוח את המצלמה (${e.name || 'שגיאה'}).`);
+        NotFoundError: 'לא נמצאה מצלמה במכשיר הזה.',
+        NotReadableError: 'המצלמה תפוסה. סגרו תוכנות שמשתמשות בה (זום, Teams, וואטסאפ, אפליקציית המצלמה) ולשוניות אחרות של האתר, ולחצו "לנסות שוב". אם יש כמה מצלמות — נסו לבחור אחרת.',
+        SecurityError: 'הדף הזה לא מורשה להשתמש במצלמה. פתחו את האתר ישירות בדפדפן (כרום / אדג׳).' }[err?.name];
+      setCamMsg(why || `לא הצלחתי לפתוח את המצלמה (${err?.name || 'שגיאה'}).`);
+      return;
+    }
+    stream.current = st;
+    const tid = st.getVideoTracks()[0]?.getSettings?.().deviceId;
+    if (tid) { setCamId(tid); try { localStorage.setItem('pocaland-cam', tid); } catch (e) { /* */ } }
+    listCams();
+    setCamMsg(''); setCam(true);
+    if (!tRef.current) {
+      setCamMsg('טוען זיהוי תנועה…');
+      loadPose().then((t) => { setTracker(t); setCamMsg(''); }).catch(() => setCamMsg('המצלמה עובדת, אבל זיהוי התנועה לא נטען.'));
     }
   };
+  const camPicker = cams.length > 1 && (
+    <select className="cam-pick" value={camId} onClick={(e) => e.stopPropagation()} onChange={(e) => { setCamId(e.target.value); toggleCam(e.target.value); }}>
+      {cams.map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `מצלמה ${i + 1}`}</option>)}
+    </select>
+  );
 
   // Body tracking + drawing the skeleton on the camera picture (runs whenever the camera is on)
   const trackFrame = () => {
@@ -253,12 +276,13 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
           {!L.frames && <span className="cam-note top">מחכה לתמונה מהמצלמה…</span>}
         </div>
       ) : (
-        <button className="cam-view cam-empty" onClick={toggleCam}>
-          <b>📷</b><span>כאן תופיע המצלמה שלך</span><em>לחצו כאן להדלקה</em>
+        <div className="cam-view cam-empty" role="button" tabIndex={0} onClick={() => toggleCam()}>
+          <b>📷</b><span>כאן תופיע המצלמה שלך</span><em>{camMsg && camMsg !== 'פותח מצלמה…' ? '🔄 לנסות שוב' : 'לחצו כאן להדלקה'}</em>
           {camMsg && <small className="cam-err">{camMsg}</small>}
-        </button>
+          {camPicker}
+        </div>
       )}
-      {cam && <button className="cam-btn" onClick={toggleCam}>✕ כיבוי מצלמה</button>}
+      {cam && <div className="cam-row"><button className="cam-btn" onClick={() => toggleCam()}>✕ כיבוי מצלמה</button>{camPicker}</div>}
     </div>
   );
 
