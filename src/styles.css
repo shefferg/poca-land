@@ -634,3 +634,5 @@ div.cell:hover { transform: none; }
 .match-meter i { width: 100%; border-radius: 7px; transition: height .15s; }
 .dance-judge { position: absolute; z-index: 5; top: 42%; left: 50%; transform: translateX(-50%); font-weight: 900; font-size: clamp(24px, 6vw, 38px); letter-spacing: 2px; text-shadow: 0 0 12px currentColor, 0 0 26px currentColor; animation: judgein .7s ease-out both; pointer-events: none; white-space: nowrap; }
 .dance-stage.split .match-meter { top: auto; bottom: 64px; inset-inline-start: auto; inset-inline-end: 14px; }
+.cam-note.top { top: 8px; bottom: auto; }
+.cam-view canvas { z-index: 1; }

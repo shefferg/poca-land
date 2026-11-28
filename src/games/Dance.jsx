@@ -131,34 +131,47 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
   const [band, setBand] = useState(ARTISTS[0].key);
 
   const attach = (el) => { video.current = el; if (el && stream.current && el.srcObject !== stream.current) { el.srcObject = stream.current; el.play().catch(() => {}); } };
-  const stopCam = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; setCam(false); };
+  const stopCam = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; live.current = { ...live.current, frames: 0, lm: null, arms: null }; setCam(false); };
   useEffect(() => () => { stopCam(); cancelAnimationFrame(raf.current); g.current?.master?.disconnect(); }, []);
   const toggleCam = async () => {
     if (cam) { stopCam(); return; }
     setCamMsg('');
     if (!navigator.mediaDevices?.getUserMedia) { setCamMsg('הדפדפן הזה לא תומך במצלמה.'); return; }
+    if (!window.isSecureContext) { setCamMsg('המצלמה עובדת רק בכתובת מאובטחת (https).'); return; }
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      try { stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }); }
+      catch (e1) { if (e1.name === 'NotAllowedError' || e1.name === 'SecurityError') throw e1; stream.current = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
       setCam(true);
       if (!tracker) {
         setCamMsg('טוען זיהוי תנועה…');
         loadPose().then((t) => { setTracker(t); setCamMsg(''); }).catch(() => setCamMsg('המצלמה עובדת, אבל זיהוי התנועה לא נטען — אפשר לרקוד בלי ניקוד.'));
       }
-    } catch (e) { setCamMsg('לא הצלחתי לפתוח את המצלמה — צריך לאשר גישה למצלמה בדפדפן (בסמל המנעול ליד הכתובת).'); }
+    } catch (e) {
+      const why = { NotAllowedError: 'הדפדפן חסם את המצלמה. לחצו על סמל המנעול ליד הכתובת ← מצלמה ← "אפשר", ואז רעננו את הדף.',
+        NotFoundError: 'לא נמצאה מצלמה במכשיר הזה.', NotReadableError: 'המצלמה תפוסה על ידי אפליקציה אחרת (זום, וואטסאפ וכו׳) — סגרו אותה ונסו שוב.',
+        SecurityError: 'הדף הזה לא מורשה להשתמש במצלמה. פתחו את האתר ישירות בדפדפן (כרום / ספארי).' }[e.name];
+      setCamMsg(why || `לא הצלחתי לפתוח את המצלמה (${e.name || 'שגיאה'}).`);
+    }
   };
 
   // Body tracking + drawing the skeleton on the camera picture (runs whenever the camera is on)
   const trackFrame = () => {
     const v = video.current, c = canvas.current, L = live.current;
-    if (!tracker || !v || v.readyState < 2 || !c) return;
+    if (!v || !c) return;
+    if (v.paused && v.srcObject) v.play().catch(() => {});
+    if (v.readyState < 2 || !v.videoWidth) return;
     const now = performance.now();
     if (now - L.lastT < 33) return;
     L.lastT = now;
+    if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+    const x = c.getContext('2d');
+    x.shadowBlur = 0; x.drawImage(v, 0, 0, c.width, c.height);
+    L.frames = (L.frames || 0) + 1;
+    if (!tracker) return;
     let lm = null;
     try { lm = tracker.detectForVideo(v, now).landmarks?.[0] || null; } catch (e) { return; }
-    L.lm = lm; L.arms = armsFromLandmarks(lm);
-    if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
-    const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
+    const prev = L.arms; L.lm = lm; L.arms = armsFromLandmarks(lm);
+    if (prev?.seen && L.arms?.seen) L.motion = (L.motion || 0) + ['lu', 'll', 'ru', 'rl'].reduce((t, k) => { let d = Math.abs(L.arms[k] - prev[k]) % 360; return t + (d > 180 ? 360 - d : d); }, 0);
     if (!lm) return;
     const col = L.match >= 0.6 ? '#8EF0B0' : L.match >= 0.42 ? '#FFC94D' : '#FF5C9E';
     x.lineWidth = Math.max(4, c.width / 90); x.lineCap = 'round'; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = 12;
@@ -178,7 +191,7 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
     if (master) { master.gain.value = 0.5; master.connect(a.destination); }
     const beats = INTRO_BEATS + r.steps.reduce((s2, [, n]) => s2 + n, 0);
     g.current = { r, starts: timeline(r), beats, master, synth: a ? makeSynth(a, master) : null, t0: (a ? a.currentTime : performance.now() / 1000) + 0.3, next: 0,
-      beatBest: 0, lastBeat: -1, judged: [], judge: null, scored: !!(cam && tracker) };
+      beatBest: 0, lastBeat: -1, judged: [], seenBeats: 0, seenNow: false, judge: null, scored: !!(cam && tracker) };
     setPhase('play');
   };
   const nowBeat = () => { const s2 = g.current; const t = (ac.current ? ac.current.currentTime : performance.now() / 1000) - s2.t0; return (t * s2.r.bpm) / 60; };
@@ -196,20 +209,24 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
         const beat = Math.floor(b);
         if (beat !== s2.lastBeat) {
           if (s2.lastBeat >= INTRO_BEATS) {
+            const still = (L.motion || 0) < 60; // standing still doesn't count
+            if (still) s2.beatBest = 0;
             const j = JUDGE.find(([min]) => s2.beatBest >= min);
-            s2.judged.push(s2.beatBest);
-            s2.judge = { text: L.arms?.seen === false && s2.beatBest === 0 ? 'לא רואים אותך 👀' : j[1], c: j[2], key: s2.lastBeat };
+            s2.judged.push(s2.beatBest); if (s2.seenNow && !still) s2.seenBeats++;
+            s2.judge = { text: !L.lm || L.arms?.seen === false ? 'לא רואים אותך 👀' : still ? 'תזוזו! 🕺' : j[1], c: j[2], key: s2.lastBeat };
           }
-          s2.lastBeat = beat; s2.beatBest = 0;
+          s2.lastBeat = beat; s2.beatBest = 0; s2.seenNow = false; L.motion = 0;
         }
-        s2.beatBest = Math.max(s2.beatBest, m);
+        s2.beatBest = Math.max(s2.beatBest, m); if (L.lm && L.arms?.seen) s2.seenNow = true;
       }
       if (b >= s2.beats + 1) {
         setPhase('done');
         const avg = s2.judged.length ? s2.judged.reduce((x2, y2) => x2 + y2, 0) / s2.judged.length : 0;
         const counts = JUDGE.map(([min], i) => s2.judged.filter((v2) => v2 >= min && (i === 0 || v2 < JUDGE[i - 1][0])).length);
-        const raw = s2.scored ? Math.round(s2.r.base * (0.4 + avg)) : s2.r.base;
-        setRes({ ...award('dance', raw), name: s2.r.name, moves: s2.r.steps.length, scored: s2.scored, pct: Math.round(avg * 100), counts });
+        const seenPct = s2.judged.length ? s2.seenBeats / s2.judged.length : 0;
+        const earned = s2.scored && seenPct >= 0.6 && avg >= 0.2;
+        const out = earned ? award('dance', Math.round(s2.r.base * avg * 1.3)) : { pts: 0, m: mult('dance'), noPts: true };
+        setRes({ ...out, seenPct: Math.round(seenPct * 100), name: s2.r.name, moves: s2.r.steps.length, scored: s2.scored, pct: Math.round(avg * 100), counts });
         track('games');
         return;
       }
@@ -231,6 +248,7 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
           {!tracker && <span className="cam-note">{camMsg || 'טוען…'}</span>}
           {tracker && !L.lm && <span className="cam-note">עמדו רחוק יותר כך שרואים אתכם מהמותניים ומעלה 🙋</span>}
           {tracker && L.lm && phase === 'pick' && <span className="cam-note ok">רואים אותך! ✓</span>}
+          {!L.frames && <span className="cam-note top">מחכה לתמונה מהמצלמה…</span>}
         </div>
       ) : null}
       <button className="cam-btn" onClick={toggleCam}>{cam ? '✕ כיבוי מצלמה' : '📷 מצלמה + ניקוד'}</button>
@@ -249,6 +267,7 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
           {camPanel(true)}
           {camMsg && cam && tracker === null && <div className="note">{camMsg}</div>}
           {camMsg && !cam && <div className="warn">{camMsg}</div>}
+          {!(cam && tracker) && <p className="warn">⚠️ נקודות מקבלים רק כשהמצלמה דולקת ורואה אתכם רוקדים. בלי מצלמה — זה אימון בלבד.</p>}
           {!cam && <p className="note">טיפ: הניחו את הטלפון או המחשב כך שרואים אתכם מהמותניים ומעלה, עם אור טוב.</p>}
         </div>
         <div className="routines">
@@ -256,7 +275,7 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
             <button key={r.id} className="routine" style={{ '--c': r.color }} onClick={() => start(r)}>
               <b>{r.name}</b><span>{r.level} · {r.bpm} BPM · {r.steps.length} תנועות</span>
               <span className="mini-moves">{[...new Set(r.steps.map(([m]) => MOVES[m][1]))].join(' ')}</span>
-              <i>▶ רוקדים{cam && tracker ? ' עם ניקוד' : ''}</i>
+              <i>{cam && tracker ? '▶ רוקדים על נקודות' : '▶ אימון (בלי נקודות)'}</i>
             </button>
           ))}
         </div>
@@ -310,8 +329,10 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
           ))}
         </div>
       </div>
-      {res && <Result title={res.scored ? (res.pct >= 75 ? 'כוכב/ת ריקוד! 🌟' : res.pct >= 50 ? 'איזה ריקוד! 💃' : 'יפה! עוד קצת אימון 💪') : 'איזה ריקוד! 💃'} pts={res.pts}
-        lines={res.scored
+      {res && <Result title={res.noPts ? (res.scored ? 'לא קיבלת נקודות 🙈' : 'אימון הסתיים 💃') : res.scored ? (res.pct >= 75 ? 'כוכב/ת ריקוד! 🌟' : res.pct >= 50 ? 'איזה ריקוד! 💃' : 'יפה! עוד קצת אימון 💪') : 'איזה ריקוד! 💃'} pts={res.pts}
+        lines={res.noPts
+          ? (res.scored ? `המצלמה ראתה אותך רוקד/ת רק ב-${res.seenPct}% מהזמן (ציון ${res.pct}%).\nכדי לקבל נקודות צריך שיראו אותך לפחות 60% מהזמן ולהזיז את הידיים כמו הדמות (עמידה במקום לא נחשבת).` : 'באימון בלי מצלמה לא מקבלים נקודות.\nהדליקו מצלמה כדי לרקוד על נקודות 📷')
+          : res.scored
           ? `ציון התאמה: ${res.pct}%\nPERFECT ${res.counts[0]} · GREAT ${res.counts[1]} · GOOD ${res.counts[2]} · MISS ${res.counts[3]}\nשיעור נקודות: ${Math.round(res.m * 100)}%`
           : `רקדת את "${res.name}" — ${res.moves} תנועות!\nעם המצלמה מקבלים גם ציון 📷\nשיעור נקודות: ${Math.round(res.m * 100)}%`}
         againLabel={`לרקוד שוב (${Math.round(mult('dance') * 100)}%)`} onAgain={() => { stopCam(); onAgain(); }} onExit={() => { stopCam(); onExit(); }} />}
