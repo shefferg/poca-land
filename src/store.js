@@ -1,6 +1,7 @@
 // Game state: what the player owns and the rules that change it.
 // Everything is kept in localStorage, so no sign-in is needed.
-import { CARDS, LIVE_CARDS, liveEventCards, RARITIES, PACK_COST, PITY, DECAY, EVENTS, EVENT_CARDS, MISSIONS, eventStatus } from './data.js';
+import { LIVE_CARDS, liveEventCards } from './live.js';
+import { CARDS, RARITIES, PACK_COST, PITY, DECAY, EVENTS, EVENT_CARDS, MISSIONS, eventStatus } from './data.js';
 
 const KEY = 'pocaland-v1';
 
@@ -66,7 +67,8 @@ function pickRarity(s) {
 // Opens a one-card pack. gid = group id for a group pack, null for the general pack.
 export function openPack(s, gid) {
   if (s.points < PACK_COST) return null;
-  const pool = LIVE_CARDS.filter((c) => !gid || c.gid === gid);
+  // Only cards you don't have yet, so every pack is a new surprise
+  const pool = LIVE_CARDS.filter((c) => (!gid || c.gid === gid) && !s.owned[c.id]);
   if (!pool.length) return null;
   // Rolled rarity, or the nearest rarity that has cards with photos (lower first, then higher)
   let rr = pickRarity(s);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { EVENTS, MISSIONS, GROUPS, eventStatus, liveEventCards } from '../data.js';
+import { EVENTS, MISSIONS, GROUPS, eventStatus } from '../data.js';
+import { liveEventCards } from '../live.js';
 import { eventState, missionProgress } from '../store.js';
 import { CardMini } from './Cards.jsx';
 import { Icon } from './Icons.jsx';

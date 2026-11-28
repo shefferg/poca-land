@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as store from './store.js';
 import { Icon } from './components/Icons.jsx';
 import { Album } from './components/Album.jsx';
+import { Packs } from './components/Packs.jsx';
+import { PackPreview } from './components/PackPreview.jsx';
+import { RARITIES, PACK_COST } from './data.js';
+import { LIVE_CARDS, LIVE_GROUPS } from './live.js';
 import { CardModal } from './components/Cards.jsx';
 import { Listen } from './components/Listen.jsx';
 import { Help } from './components/Help.jsx';
@@ -12,7 +16,8 @@ import { Events } from './components/Events.jsx';
 const TABS = [
   { id: 'listen', label: 'מוזיקה', title: 'מוזיקה וקליפים', icon: Icon.listen },
   { id: 'games', label: 'משחקים', title: 'משחקים', icon: Icon.games },
-  { id: 'album', label: 'קלפים', title: 'קלפים', icon: Icon.album },
+  { id: 'album', label: 'אלבום', title: 'האלבום שלי', icon: Icon.album },
+  { id: 'packs', label: 'חבילות', title: 'חבילות', icon: Icon.packs },
   { id: 'events', label: 'אירועים', title: 'אירועים', icon: Icon.event }
 ];
 
@@ -32,6 +37,19 @@ export default function App() {
   const mult = useCallback((g) => store.multiplier(ref.current, g), []);
   const award = useCallback((g, raw) => { const r = store.award(ref.current, g, raw); setGame(r.state); return r; }, [setGame]);
 
+  const [preview, setPreview] = useState(null);
+  const previewPack = (gid, name, color) => {
+    const pool = LIVE_CARDS.filter((c) => !gid || c.gid === gid);
+    setPreview({ gid, title: name, color, priceLabel: `${PACK_COST} נק׳`,
+      sections: RARITIES.map((r, i) => ({ label: r.label, color: r.color, odds: `${r.weight}%`, cards: pool.filter((c) => c.r === i) })).filter((x) => x.cards.length) });
+  };
+  const openPack = () => {
+    const r = store.openPack(ref.current, preview.gid);
+    if (!r) return;
+    setGame(r.state); setPreview(null);
+    setModal({ card: r.card, badge: { text: r.card.kind === 'clip' ? 'קלף קליפ! הנדיר ביותר 🎬' : `קלף חדש · ${r.card.rarityLabel}!`, color: r.card.rc } });
+  };
+  const previewLeft = preview && LIVE_CARDS.filter((c) => (!preview.gid || c.gid === preview.gid) && !game.owned[c.id]).length;
   const buy = (card) => {
     const s = store.buyCard(ref.current, card);
     if (s) { setGame(s); setModal({ card, badge: { text: 'נוסף לאלבום שלך!', color: 'var(--gold)' } }); }
@@ -62,13 +80,15 @@ export default function App() {
             <div className="pill" title="נקודות"><Icon.star /><span>{game.points} נק׳</span></div>
           </div>
         </header>
-        {tab === 'album' && <Album game={game} onOpen={(card) => setModal({ card })} />}
+        {tab === 'packs' && <Packs game={game} onPreview={previewPack} />}
+        {tab === 'album' && <Album game={game} onOpen={(card) => setModal({ card })} onPacks={() => setTab('packs')} />}
         {tab === 'games' && <Games game={game} mult={mult} award={award} track={track} />}
         {tab === 'events' && <Events game={game} onClaim={(ev, m) => setGame(store.claimMission(ref.current, ev, m))} onOpenCard={(card) => setModal({ card })} />}
         {tab === 'listen' && <Listen game={game} />}
       </main>
       {nav('bottomnav')}
-      {modal && <CardModal key={modal.card.id + (modal.badge?.text || '')} card={modal.card} badge={modal.badge} game={game} onClose={() => setModal(null)} onBuy={buy} />}
+      {modal && <CardModal key={modal.card.id + (modal.badge?.text || '')} card={modal.card} badge={modal.badge} game={game} onClose={() => setModal(null)} onBuy={buy} onPack={(gid) => { setModal(null); setTab('packs'); const g = LIVE_GROUPS.find((x) => x.id === gid); if (g) previewPack(g.id, g.name, g.dot); }} />}
+      {preview && <PackPreview {...preview} owned={game.owned} canBuy={game.points >= PACK_COST && previewLeft > 0} missing={previewLeft === 0 ? 'יש לך כבר את כל הקלפים בחבילה הזו!' : `חסרות לך ${PACK_COST - game.points} נקודות — שחק/י במשחקים כדי לצבור.`} onBuy={openPack} onClose={() => setPreview(null)} />}
       {help && <Help onClose={() => setHelp(false)} />}
     </div>
   );

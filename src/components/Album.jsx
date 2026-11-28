@@ -1,23 +1,22 @@
 import { useState } from 'react';
-import { LIVE_GROUPS as GROUPS, LIVE_CARDS as CARDS, RARITIES } from '../data.js';
-import { priceOf } from '../store.js';
+import { RARITIES } from '../data.js';
+import { LIVE_GROUPS as GROUPS, LIVE_CARDS as CARDS } from '../live.js';
 import { CardMini } from './Cards.jsx';
 import { MyCards } from './MyCards.jsx';
 
-// Two parts: "My album" (cards you have + cards you made) and "Cards to buy" (single cards for points).
-export function Album({ game, onOpen }) {
+// Two parts: "My album" (cards you have + cards you made) and "All cards" (everything, collected ones marked).
+export function Album({ game, onOpen, onPacks }) {
   const own = game.owned;
   const mine = CARDS.filter((c) => own[c.id]);
-  const shop = CARDS.filter((c) => !own[c.id]);
-  const [mode, setMode] = useState(mine.length ? 'mine' : 'shop');
+  const [mode, setMode] = useState(mine.length ? 'mine' : 'all');
   const [group, setGroup] = useState('all');
   const [rar, setRar] = useState('all');
-  const base = mode === 'mine' ? mine : shop;
+  const base = mode === 'mine' ? mine : CARDS;
   const groups = GROUPS.filter((g) => base.some((c) => c.gid === g.id));
   const g = groups.some((x) => x.id === group) ? group : 'all';
   const inG = base.filter((c) => g === 'all' || c.gid === g);
   const shown = inG.filter((c) => rar === 'all' || c.r === rar);
-  const list = mode === 'shop' ? shown.slice().sort((a, b) => priceOf(a) - priceOf(b)) : shown;
+  const list = shown.slice().sort((a, b) => a.r - b.r);
 
   // Group by band for "all", otherwise one grid
   const sections = [];
@@ -31,18 +30,18 @@ export function Album({ game, onOpen }) {
     <div className="wrap">
       <div className="seg" role="tablist" aria-label="חלק בדף הקלפים">
         <button role="tab" aria-selected={mode === 'mine'} onClick={() => setMode('mine')}>האלבום שלי <span className="n">{mine.length}</span></button>
-        <button role="tab" aria-selected={mode === 'shop'} onClick={() => setMode('shop')}>קלפים לקנייה <span className="n">{shop.length}</span></button>
+        <button role="tab" aria-selected={mode === 'all'} onClick={() => setMode('all')}>כל הקלפים <span className="n">{mine.length}/{CARDS.length}</span></button>
       </div>
 
       {mode === 'mine' && <MyCards />}
 
       {base.length === 0 ? (
         mode === 'mine'
-          ? <div className="box empty-box">עוד אין לך קלפים באלבום. <button className="link" onClick={() => setMode('shop')}>לקלפים לקנייה ←</button> — צוברים נקודות במשחקים וקונים.</div>
-          : <div className="box empty-box">יש לך את כל הקלפים! 🎉 קלפים חדשים יתווספו בקרוב.</div>
+          ? <div className="box empty-box">עוד אין לך קלפים באלבום. <button className="link" onClick={onPacks}>לחבילות ←</button> — צוברים נקודות במשחקים ופותחים חבילות.</div>
+          : null
       ) : (
         <>
-          {mode === 'shop' && <p className="note" style={{ margin: '4px 0 12px' }}>יש לך <b style={{ color: 'var(--gold)' }}>{game.points} נק׳</b>. מחירים: {RARITIES.map((r) => `${r.label} ${r.price}`).join(' · ')}. לחצו על קלף כדי לראות אותו בגדול ולקנות.</p>}
+          {mode === 'all' && <p className="note" style={{ margin: '4px 0 12px' }}>הקלפים שכבר באוסף שלך צבעוניים ומסומנים ב-✓. את השאר משיגים ב<button className="link" onClick={onPacks}>חבילות</button>.</p>}
           {groups.length > 1 && (
             <>
               <label className="group-select">
@@ -74,8 +73,8 @@ export function Album({ game, onOpen }) {
             <section key={s.gid}>
               <div className="section-head"><span className="name"><span className="dot" style={{ background: s.dot }} /> {s.name}</span><span className="note">{s.cards.length}</span></div>
               <div className="grid">
-                {s.cards.map((c) => mode === 'shop'
-                  ? <CardMini key={c.id} card={c} reveal showName={c.kind !== 'band'} price={priceOf(c)} canAfford={game.points >= priceOf(c)} onOpen={onOpen} />
+                {s.cards.map((c) => mode === 'all'
+                  ? <CardMini key={c.id} card={c} owned={!!own[c.id]} reveal showName onOpen={onOpen} />
                   : <CardMini key={c.id} card={c} owned showName={c.kind !== 'band'} onOpen={onOpen} />)}
               </div>
             </section>
