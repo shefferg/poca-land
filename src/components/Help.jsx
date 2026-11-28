@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { RARITIES } from '../data.js';
 import { Icon } from './Icons.jsx';
 
-export function Help({ onClose }) {
+export function Help({ onClose, onAdmin }) {
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);
@@ -52,6 +52,7 @@ export function Help({ onClose }) {
           <h3>שמירה</h3>
           <p>כל ההתקדמות נשמרת בדפדפן, בלי הרשמה. כדאי להוסיף את האתר למסך הבית כדי שהשמירה תהיה בטוחה יותר.</p>
         </section>
+        {onAdmin && <button className="btn ghost admin-link" onClick={onAdmin}>🔑 מצב מנהל</button>}
       </aside>
     </>
   );

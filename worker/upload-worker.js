@@ -1,25 +1,63 @@
 // POCA·LAND upload worker (Cloudflare Workers).
 // Receives a card photo from the site and opens a Pull Request on GitHub that adds it to src/cards.
 // Nothing goes live until the site owner merges the Pull Request.
-// Needs one secret: GITHUB_TOKEN (fine-grained token, only for this repo: Contents + Pull requests = Read and write).
+// Secrets: GITHUB_TOKEN (fine-grained token, only for this repo: Contents + Pull requests = Read and write)
+//          ADMIN_PASSWORD (the password for admin mode on the site, where uploads are approved or rejected).
 const REPO = 'shefferg/poca-land';
 const BRANCH = 'main';
 const ORIGINS = ['https://shefferg.github.io', 'http://localhost:4173', 'http://localhost:5173'];
 const SLOTS = [0, 1, 2, 3, 4, 5, 6]; // card versions a photo can fill (7 is the video-only aegyo card)
 const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
+const safeEqual = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 const looksLikeImage = (b) => (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50) || (b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50);
 
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
-    const cors = { 'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0], 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+    const cors = { 'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0], 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Password' };
     const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-    if (req.method !== 'POST') return out({ ok: true, hello: 'POCA·LAND upload worker is running' });
     if (!env.GITHUB_TOKEN) return out({ error: 'no-token' }, 500);
+    const gh = (path, opt = {}) => fetch(`https://api.github.com/repos/${REPO}${path}`, {
+      ...opt, headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'User-Agent': 'poca-land-upload', Accept: 'application/vnd.github+json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }
+    });
+    const action = new URL(req.url).searchParams.get('action');
     try {
+      // ---- admin mode: list / approve / reject waiting cards ----
+      if (action) {
+        const pw = req.headers.get('X-Admin-Password') || '';
+        if (!env.ADMIN_PASSWORD) return out({ error: 'no-admin-password' }, 500);
+        if (!safeEqual(pw, env.ADMIN_PASSWORD)) { await new Promise((r) => setTimeout(r, 800)); return out({ error: 'bad-password' }, 401); }
+        if (action === 'login') return out({ ok: true });
+        if (action === 'pending') {
+          const r = await gh('/pulls?state=open&per_page=100');
+          if (!r.ok) return out({ error: 'github', status: r.status }, 502);
+          const list = (await r.json()).filter((p) => p.head?.ref?.startsWith('upload/')).map((p) => {
+            let meta = {}; try { meta = JSON.parse((/<!--poca (.*?)-->/.exec(p.body || '') || [])[1] || '{}'); } catch (e) { /* */ }
+            const id = p.head.ref.slice(7);
+            return { pr: p.number, id, title: p.title, ...meta, image: `https://raw.githubusercontent.com/${REPO}/${p.head.ref}/src/cards/${id}.${meta.ext || 'jpg'}`, created: p.created_at };
+          });
+          return out({ ok: true, list });
+        }
+        if (action === 'approve' || action === 'reject') {
+          const { pr } = await req.json();
+          if (!Number.isInteger(pr)) return out({ error: 'bad-pr' }, 400);
+          const info = await (await gh(`/pulls/${pr}`)).json();
+          if (!info?.head?.ref?.startsWith('upload/')) return out({ error: 'not-upload' }, 400);
+          if (action === 'approve') {
+            const m = await gh(`/pulls/${pr}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash' }) });
+            if (!m.ok) return out({ error: 'merge-failed', status: m.status }, 502);
+          } else {
+            await gh(`/pulls/${pr}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) });
+          }
+          await gh(`/git/refs/heads/${info.head.ref}`, { method: 'DELETE' });
+          return out({ ok: true });
+        }
+        return out({ error: 'bad-action' }, 400);
+      }
+      if (req.method !== 'POST') return out({ ok: true, hello: 'POCA·LAND upload worker is running' });
       const f = await req.formData();
       if (f.get('website')) return out({ ok: true }); // bots fill the hidden field
       const gid = String(f.get('gid') || ''), mi = String(f.get('mi') || ''), img = f.get('image');
@@ -33,9 +71,6 @@ export default {
       const clean = (k, n) => String(f.get(k) || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
       const member = clean('member', 40), group = clean('group', 40), credit = clean('credit', 200), by = clean('by', 40);
 
-      const gh = (path, opt = {}) => fetch(`https://api.github.com/repos/${REPO}${path}`, {
-        ...opt, headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'User-Agent': 'poca-land-upload', Accept: 'application/vnd.github+json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }
-      });
       // Which versions of this member already have a photo (on the site, or waiting for approval)?
       const ls = await gh(`/contents/src/cards?ref=${BRANCH}`);
       if (!ls.ok) return out({ error: 'github', step: 'list', status: ls.status }, 502);
@@ -59,7 +94,7 @@ export default {
       const raw = `https://raw.githubusercontent.com/${REPO}/${branch}/src/cards/${id}.${ext}`;
       const pr = await gh('/pulls', { method: 'POST', body: JSON.stringify({
         title: `קלף חדש: ${member} (${group})`, head: branch, base: BRANCH,
-        body: `**${member}** · ${group} · קלף \`${id}\`\n${by ? `הועלה על ידי: ${by}\n` : ''}${credit ? `קרדיט: ${credit}\n` : ''}\n<img src="${raw}" width="300">\n\nלאישור: Merge pull request. לדחייה: Close pull request.`
+        body: `**${member}** · ${group} · קלף \`${id}\`\n${by ? `הועלה על ידי: ${by}\n` : ''}${credit ? `קרדיט: ${credit}\n` : ''}\n<img src="${raw}" width="300">\n\nמאשרים או דוחים במצב מנהל באתר.\n<!--poca ${JSON.stringify({ member, group, credit, by, ext })}-->`
       }) });
       if (!pr.ok) return out({ error: 'github', step: 'pr', status: pr.status }, 502);
       return out({ ok: true, id });

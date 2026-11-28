@@ -11,6 +11,7 @@ import { LIVE_CARDS, LIVE_GROUPS } from './live.js';
 import { CardModal } from './components/Cards.jsx';
 import { Listen } from './components/Listen.jsx';
 import { Help } from './components/Help.jsx';
+import { Admin } from './components/Admin.jsx';
 import { Games } from './games/Games.jsx';
 import { Events } from './components/Events.jsx';
 
@@ -32,6 +33,7 @@ export default function App() {
   const [tab, setTab] = useState('listen');
   const [modal, setModal] = useState(null); // { card, badge }
   const [help, setHelp] = useState(false);
+  const [admin, setAdmin] = useState(false);
 
   useEffect(() => { store.save(game); }, [game]);
   useEffect(() => { store.requestPersistentStorage(); setGame(store.track(ref.current, 'visit')); }, [setGame]);
@@ -105,7 +107,8 @@ export default function App() {
       {modal && <CardModal key={modal.card.id + (modal.badge?.text || '')} card={modal.card} badge={modal.badge} surprise={modal.surprise} game={game} onClose={() => setModal(null)} onBuy={buy} onPack={(gid) => { setModal(null); setTab('packs'); const g = LIVE_GROUPS.find((x) => x.id === gid); if (g) previewPack(g.id, g.name, g.dot); }} />}
       {preview && <PackPreview {...preview} left={previewLeft} onGallery={() => { setPreview(null); setAlbumStart('gallery'); setTab('album'); }} canBuy={game.points >= PACK_COST && previewLeft > 0} missing={previewLeft === 0 ? 'יש לך כבר את כל הקלפים בחבילה הזו!' : `חסרות לך ${PACK_COST - game.points} נקודות — שחק/י במשחקים כדי לצבור.`} onBuy={openPack} onClose={() => setPreview(null)} />}
       {!game.biasKey && !biasLater && ['album', 'packs'].includes(tab) && <Onboarding onChoose={chooseBias} onSkip={() => setBiasLater(true)} />}
-      {help && <Help onClose={() => setHelp(false)} />}
+      {help && <Help onClose={() => setHelp(false)} onAdmin={() => { setHelp(false); setAdmin(true); }} />}
+      {admin && <Admin onClose={() => setAdmin(false)} />}
     </div>
   );
 }
