@@ -17,11 +17,14 @@ export function Admin({ onClose }) {
   const [list, setList] = useState(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [at, setAt] = useState('');
 
   const load = async (p = pw) => {
-    setMsg('');
-    try { const j = await call('pending', p); setList(j.list); setOk(true); try { sessionStorage.setItem(KEY, p); } catch (e) { /* */ } }
+    setMsg(''); setLoading(true);
+    try { const j = await call('pending', p); setList(j.list); setAt(new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })); setOk(true); try { sessionStorage.setItem(KEY, p); } catch (e) { /* */ } }
     catch (e) { setOk(false); setMsg(e.code === 'bad-password' ? 'סיסמה שגויה' : e.code === 'no-admin-password' ? 'עוד לא הוגדרה סיסמת מנהל בשליח (ADMIN_PASSWORD ב-Cloudflare).' : 'אין חיבור לשליח. נסו שוב.'); }
+    setLoading(false);
   };
   useEffect(() => { if (pw) load(pw); }, []); // eslint-disable-line
   useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
@@ -51,8 +54,9 @@ export function Admin({ onClose }) {
           <>
             <div className="admin-head">
               <span>{list?.length ? `${list.length} קלפים מחכים לאישור` : 'אין קלפים שמחכים לאישור 🎉'}</span>
-              <span><button className="btn ghost" onClick={() => load()}>🔄 רענון</button> <button className="btn ghost" onClick={logout}>יציאה</button></span>
+              <span><button className="btn ghost" disabled={loading} onClick={() => load()}>{loading ? 'מרענן…' : '🔄 רענון'}</button> <button className="btn ghost" onClick={logout}>יציאה</button></span>
             </div>
+            {at && <p className="note">עודכן ב-{at}</p>}
             {msg && <p className="note">{msg}</p>}
             <div className="admin-list">
               {list?.map((it) => (

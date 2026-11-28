@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) },
   base,
   plugins: [
     react(),

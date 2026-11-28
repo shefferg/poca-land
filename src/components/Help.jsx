@@ -53,6 +53,7 @@ export function Help({ onClose, onAdmin }) {
           <p>כל ההתקדמות נשמרת בדפדפן, בלי הרשמה. כדאי להוסיף את האתר למסך הבית כדי שהשמירה תהיה בטוחה יותר.</p>
         </section>
         {onAdmin && <button className="btn ghost admin-link" onClick={onAdmin}>🔑 מצב מנהל</button>}
+        <p className="note build-ver">גרסה: {__BUILD__}</p>
       </aside>
     </>
   );
