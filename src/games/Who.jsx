@@ -2,15 +2,27 @@ import { useEffect, useRef, useState } from 'react';
 import { GROUPS } from '../data.js';
 import { shuffle } from '../store.js';
 import { Result, ExitButton } from './Common.jsx';
+import { LIVE_CARDS } from '../live.js';
+import { cardImage } from '../images.js';
+import { packImage } from '../packs.js';
+
+// A photo of the person (their least rare card with a photo), if there is one
+const photoOf = (mkey) => {
+  const c = LIVE_CARDS.filter((x) => x.mkey === mkey && !x.clip).sort((a, b) => a.r - b.r)[0];
+  return c ? cardImage(c.id)?.url : null;
+};
 
 const BANDS = GROUPS.filter((g) => !g.solo);
 // Names that appear in more than one group (e.g. Haechan, Doyoung) are skipped — the answer would be ambiguous.
 const count = {}; BANDS.forEach((g) => g.m.forEach((n) => { count[n] = (count[n] || 0) + 1; }));
-const NAMES = BANDS.flatMap((g) => g.m.filter((n) => count[n] === 1).map((name) => ({ name, gid: g.id })));
+const NAMES = BANDS.flatMap((g) => g.m.map((name, i) => ({ name, gid: g.id, photo: photoOf(`${g.id}-${i}`) })).filter((x) => count[x.name] === 1));
+const WITH_PHOTO = NAMES.filter((x) => x.photo);
 const ROUNDS = 25;
 
 function makeRound(prev) {
-  let q; do { q = NAMES[Math.floor(Math.random() * NAMES.length)]; } while (prev && q.name === prev.name);
+  // About every other round is someone with a photo (while there are only a few photos)
+  const from = WITH_PHOTO.length > 1 && Math.random() < 0.5 ? WITH_PHOTO : NAMES;
+  let q; do { q = from[Math.floor(Math.random() * from.length)]; } while (prev && q.name === prev.name);
   const others = shuffle(BANDS.filter((g) => g.id !== q.gid)).slice(0, 4);
   return { ...q, opts: shuffle(others.concat(BANDS.find((g) => g.id === q.gid))) };
 }
@@ -49,6 +61,7 @@ export function Who({ mult, award, track, onExit, onAgain }) {
         </div>
       </div>
       <div className="qcard" style={{ textAlign: 'center', padding: '36px 20px', background: answered ? (st.ok ? '#132A1E' : '#2E1520') : undefined, borderColor: answered ? (st.ok ? 'var(--green)' : 'var(--pink2)') : undefined }}>
+        {q.photo && <img className="who-photo" src={q.photo} alt={q.name} />}
         <div className="note" style={{ fontSize: 13 }}>לאיזו להקה שייך/ת…</div>
         <div style={{ fontSize: 'clamp(32px, 6vw, 44px)', fontWeight: 800, margin: '6px 0' }}>{q.name}</div>
         {st.streak >= 2 && <div style={{ fontSize: 13, color: 'var(--pink2)', fontWeight: 700 }}>רצף {st.streak}{st.streak % 5 === 4 ? ' · עוד אחת לבונוס!' : ''}</div>}
@@ -56,7 +69,7 @@ export function Who({ mult, award, track, onExit, onAgain }) {
       <div className="opts three">
         {q.opts.map((g) => {
           const cls = answered ? (g.id === q.gid ? 'right' : g.id === picked ? 'wrong' : 'faded') : '';
-          return <button key={g.id} className={`opt ${cls}`} style={{ justifyContent: 'center', fontWeight: 700 }} onClick={() => answer(g.id)}><span className="dot" style={{ background: g.dot }} />{g.name}</button>;
+          return <button key={g.id} className={`opt ${cls}`} style={{ justifyContent: 'center', fontWeight: 700 }} onClick={() => answer(g.id)}>{packImage(g.id) ? <img className="who-band" src={packImage(g.id).url} alt="" /> : <span className="dot" style={{ background: g.dot }} />}{g.name}</button>;
         })}
       </div>
       {answered && !res && <div style={{ textAlign: 'center', fontWeight: 700, color: st.ok ? 'var(--green)' : 'var(--pink2)' }}>

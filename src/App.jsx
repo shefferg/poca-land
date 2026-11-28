@@ -19,7 +19,8 @@ const TABS = [
   { id: 'games', label: 'משחקים', title: 'משחקים', icon: Icon.games },
   { id: 'album', label: 'אלבום', title: 'האלבום שלי', icon: Icon.album },
   { id: 'packs', label: 'חבילות', title: 'חבילות', icon: Icon.packs },
-  { id: 'events', label: 'אירועים', title: 'אירועים', icon: Icon.event }
+  // Events are paused for now (the code stays; add this line back to show the tab):
+  // { id: 'events', label: 'אירועים', title: 'אירועים', icon: Icon.event }
 ];
 
 export default function App() {
