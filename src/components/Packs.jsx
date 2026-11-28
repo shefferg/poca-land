@@ -1,6 +1,7 @@
 import { PACK_COST, PITY } from '../data.js';
 import { LIVE_GROUPS, LIVE_CARDS } from '../live.js';
 import { Icon } from './Icons.jsx';
+import { packImage } from '../packs.js';
 
 // One pack per band (+ a general pack). Each pack gives one card you don't have yet — a surprise.
 export function Packs({ game, onPreview }) {
@@ -22,8 +23,7 @@ export function Packs({ game, onPreview }) {
           const have = p.all.filter((c) => game.owned[c.id]).length, done = have === p.all.length;
           return (
             <button key={p.name} className="pack" onClick={() => onPreview(p.id, p.name, p.dot)} aria-label={`${p.name} · הצג קלפים אפשריים`}>
-              <div className="art" style={{ borderColor: p.dot, background: p.dot + '22' }}><Icon.packs width="30" height="30" style={{ color: p.dot }} /></div>
-              <b style={{ fontSize: 15 }}>{p.name}</b>
+              <PackArt gid={p.id} color={p.dot} name={p.name} />
               <span className="note" style={{ color: done ? 'var(--green)' : undefined }}>{done ? '✓ כל הקלפים באוסף' : `${have}/${p.all.length} באוסף`}</span>
               <span className="note" style={{ color: 'var(--pink2)' }}>מה יש בחבילה? ←</span>
             </button>
@@ -38,6 +38,24 @@ export function Packs({ game, onPreview }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+// The pack itself: the band's photo (or a mix of bands for the general pack) with a shiny wrapper
+export function PackArt({ gid, color, name, big }) {
+  const imgs = gid ? [packImage(gid)].filter(Boolean) : LIVE_GROUPS.map((g) => packImage(g.id)).filter(Boolean).slice(0, 4);
+  return (
+    <div className={`pack-wrap${big ? ' big' : ''}`} style={{ '--c': color }}>
+      {imgs.length ? (
+        gid ? (
+          // Whole band photo, never cropped: sharp in the middle, the same photo blurred behind it
+          <div className="pack-photo one"><img className="bgblur" src={imgs[0].url} alt="" /><img className="whole" src={imgs[0].url} alt="" loading="lazy" /></div>
+        ) : <div className={`pack-photo n${imgs.length}`}>{imgs.map((im) => <img key={im.url} src={im.url} alt="" loading="lazy" />)}</div>
+      ) : <Icon.packs width="34" height="34" style={{ color }} />}
+      <span className="pack-shine" />
+      <span className="pack-name" dir="auto">{name}</span>
+      {big && <span className="pack-q">?</span>}
     </div>
   );
 }
