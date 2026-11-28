@@ -3,10 +3,6 @@
     "credit": "Wikimedia Commons — (Marie Claire Korea) -마리25주년 스타들의 축하 릴레이 - 블랙핑크.webm",
     "license": "רישיון חופשי (ראו בעמוד הקובץ)"
   },
-  "aegyo-bp-1": {
-    "credit": "Newsen — Wikimedia Commons",
-    "license": "CC BY 3.0 (ראו בעמוד הקובץ)"
-  },
   "bm-3-3": {
     "credit": "Farouk Azim",
     "license": "CC BY-SA 4.0"
@@ -158,5 +154,9 @@
   "nctdream-3-0": {
     "credit": "Wikimedia Commons",
     "license": "רישיון חופשי (ראו בעמוד הקובץ)"
+  },
+  "bp-0-7": {
+    "credit": "Newsen — Wikimedia Commons",
+    "license": "CC BY 3.0 (ראו בעמוד הקובץ)"
   }
 }

@@ -18,6 +18,8 @@ export function initialState() {
   };
 }
 
+const MOVED = { 'aegyo-bp-1': 'bp-0-7' };
+
 export function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -27,6 +29,8 @@ export function load() {
         const m = /^grp-(.+)-0$/.exec(id);
         if (m) { s.owned[`band-${m[1]}-6`] = (s.owned[`band-${m[1]}-6`] || 0) + s.owned[id]; delete s.owned[id]; }
       });
+      // Cards that moved to another id (e.g. a band aegyo video that turned out to be one member)
+      Object.entries(MOVED).forEach(([from, to]) => { if (s.owned[from]) { s.owned[to] = (s.owned[to] || 0) + s.owned[from]; delete s.owned[from]; } });
       return { ...initialState(), ...s, pity: { m: 0, ...s.pity } };
     }
   } catch (e) { /* storage unavailable */ }
