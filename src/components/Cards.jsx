@@ -87,7 +87,7 @@ export function CardModal({ card, game, badge, onClose, onBuy, onPack, surprise 
     const r = e.currentTarget.getBoundingClientRect();
     setTilt({ x: Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)), y: Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100)) });
   };
-  const sub = `${card.group} · ${card.vname}${card.event || card.kind === 'group' ? '' : card.kind === 'clip' ? ' · קליף' : ` · ${card.num}/8`}`;
+  const sub = `${card.group} · ${card.vname}${card.event || card.kind === 'group' ? '' : card.kind === 'clip' ? ' · קליף' : card.kind === 'aegyo' ? ' · כל הלהקה' : ` · ${card.num}/8`}`;
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label={card.member}>
       {badge && <div className="badge" style={{ background: badge.color }}>{badge.text}</div>}
@@ -109,7 +109,7 @@ export function CardModal({ card, game, badge, onClose, onBuy, onPack, surprise 
           </div>
           <div className="face back" style={{ borderColor: card.rc }}>
             <div style={{ fontSize: 20, fontWeight: 800 }}>{card.member}</div>
-            <div style={{ color: 'var(--muted)' }}>{card.group} · {card.vname}{card.event ? ' · קלף אירוע' : card.kind === 'group' ? ' · קלף קבוצתי' : card.kind === 'clip' ? ' · קלף קליפ' : ` · ${card.num}/8`}</div>
+            <div style={{ color: 'var(--muted)' }}>{card.group} · {card.vname}{card.event ? ' · קלף אירוע' : card.kind === 'group' ? ' · קלף קבוצתי' : card.kind === 'clip' ? ' · קלף קליפ' : card.kind === 'aegyo' ? ' · קלף אגיו של כל הלהקה' : ` · ${card.num}/8`}</div>
             {card.members && <div className="members-list">{card.members.map((m) => <span key={m}>{m}</span>)}</div>}
             <div className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}><span>נדירות</span><b style={{ color: card.rc }}>{card.rarityLabel}</b></div>
             <div className="row"><span>עותקים</span><span>{game.owned[card.id] || 0}</span></div>

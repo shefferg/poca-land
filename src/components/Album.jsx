@@ -26,8 +26,8 @@ export function Album({ game, onOpen, onPacks, onToggleBias, start }) {
   shown.forEach((c) => {
     let r = rows.find((x) => x.key === c.mkey);
     if (!r) {
-      const isClips = c.mkey.startsWith('clip-');
-      r = { key: c.mkey, gid: c.gid, person: !isClips, name: isClips ? `קליפים של ${c.group}` : c.member, group: c.gid === 'solo' ? 'סולו' : c.group, cards: [] };
+      const isClips = c.mkey.startsWith('clip-'), isAegyo = c.mkey.startsWith('aegyo-');
+      r = { key: c.mkey, gid: c.gid, person: !isClips && !isAegyo, name: isAegyo ? `אגיו של ${c.group} 💕` : isClips ? `קליפים של ${c.group}` : c.member, group: c.gid === 'solo' ? 'סולו' : c.group, cards: [] };
       rows.push(r);
     }
     r.cards.push(c);

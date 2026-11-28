@@ -3,7 +3,7 @@ import { GROUPS } from '../data.js';
 import { LIVE_CARDS } from '../live.js';
 
 // Only people who already have a card with a photo can be picked (so the gift isn't an empty card)
-const READY = new Set(LIVE_CARDS.filter((c) => !c.clip).map((c) => c.mkey));
+const READY = new Set(LIVE_CARDS.filter((c) => !c.clip && !c.kind).map((c) => c.mkey));
 
 export function Onboarding({ onChoose, onSkip }) {
   const [pick, setPick] = useState(null);

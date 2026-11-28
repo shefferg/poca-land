@@ -21,3 +21,4 @@ export function cardImage(id) {
 
 export function hasImage(id) { return !!(photos[id] || videos[id]); }
 export const imageCount = () => Object.keys(photos).length;
+export const mediaIds = () => [...new Set([...Object.keys(photos), ...Object.keys(videos)])];

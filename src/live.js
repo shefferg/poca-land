@@ -3,7 +3,7 @@
 // (YouTube's own player, muted and looping). They exist only for artists that already have photo cards.
 import { GROUPS, CARDS, RARITIES, EVENT_CARDS } from './data.js';
 import { VIDEOS } from './videos.js';
-import { hasImage } from './images.js';
+import { hasImage, mediaIds } from './images.js';
 
 const PHOTO_CARDS = CARDS.filter((c) => hasImage(c.id));
 // Clip cards from YouTube are off: the moving cards now come from short videos we upload
@@ -29,7 +29,17 @@ GROUPS.forEach((g) => {
   });
 });
 
-export const LIVE_CARDS = PHOTO_CARDS.concat(CLIP_CARDS);
+// Band aegyo cards: a short video of the whole band (or several members) being cute —
+// src/cards/aegyo-<band id>-<n>.mp4
+export const AEGYO_CARDS = mediaIds().map((id) => /^aegyo-(\w+)-(\d+)$/.exec(id)).filter(Boolean).map(([id, gid, n]) => {
+  const g = GROUPS.find((x) => x.id === gid);
+  return g && {
+    id, gid, mkey: `aegyo-${gid}`, group: g.name, member: g.name, vname: 'אגיו', kind: 'aegyo', r: 4, rarityLabel: R.label, rc: R.color, num: +n + 1,
+    initial: g.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(), bg: `linear-gradient(135deg, hsl(${g.hue}, 50%, 28%), hsl(${g.hue + 50}, 50%, 18%))`
+  };
+}).filter(Boolean);
+
+export const LIVE_CARDS = PHOTO_CARDS.concat(CLIP_CARDS, AEGYO_CARDS);
 export const LIVE_GROUPS = GROUPS.filter((g) => LIVE_CARDS.some((c) => c.gid === g.id));
 export const liveEventCards = (evId) => EVENT_CARDS[evId].filter((c) => hasImage(c.id));
 export const isLive = (c) => !!c.clip || hasImage(c.id);
