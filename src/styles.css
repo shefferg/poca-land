@@ -615,3 +615,22 @@ div.cell:hover { transform: none; }
 .picto.past { opacity: .35; }
 .dance-ready { direction: ltr; unicode-bidi: plaintext; }
 .picto-track { height: 104px; }
+/* Dance camera + live scoring */
+.cam-setup { display: flex; flex-direction: column; gap: 8px; }
+.cam-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cam-panel.big .cam-view { width: min(100%, 360px); }
+.cam-view { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: #000; border: 2px solid var(--c, #FF5C9E); }
+.cam-view video, .cam-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.cam-note { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(14,12,22,.8); font-size: 12px; font-weight: 700; text-align: center; }
+.cam-note.ok { color: var(--green); }
+.dance-stage .cam-panel { position: absolute; z-index: 3; bottom: 10px; inset-inline-start: 10px; }
+.dance-stage.split .cam-panel { top: 10px; bottom: 10px; inset-inline-start: 10px; width: 48%; }
+.dance-stage.split .cam-panel .cam-view { flex: 1; aspect-ratio: auto; }
+.dance-stage.split .dance-main { left: auto; inset-inline-end: 2%; transform: none; }
+.dance-stage.split .dance-now { inset-inline-start: auto; inset-inline-end: 14px; top: 76px; }
+.match-meter { position: absolute; z-index: 4; top: 76px; inset-inline-end: 18px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; }
+.dance-stage.split .match-meter { inset-inline-end: auto; inset-inline-start: calc(48% + 18px); }
+.match-meter div { width: 14px; height: 120px; border-radius: 7px; background: rgba(255,255,255,.12); display: flex; align-items: flex-end; overflow: hidden; }
+.match-meter i { width: 100%; border-radius: 7px; transition: height .15s; }
+.dance-judge { position: absolute; z-index: 5; top: 42%; left: 50%; transform: translateX(-50%); font-weight: 900; font-size: clamp(24px, 6vw, 38px); letter-spacing: 2px; text-shadow: 0 0 12px currentColor, 0 0 26px currentColor; animation: judgein .7s ease-out both; pointer-events: none; white-space: nowrap; }
+.dance-stage.split .match-meter { top: auto; bottom: 64px; inset-inline-start: auto; inset-inline-end: 14px; }

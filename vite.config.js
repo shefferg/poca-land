@@ -12,7 +12,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
-      workbox: { clientsClaim: true, skipWaiting: true },
+      workbox: { clientsClaim: true, skipWaiting: true, globIgnores: ['**/mediapipe/**'] },
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'POCA·LAND',

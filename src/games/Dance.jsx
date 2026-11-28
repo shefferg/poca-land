@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ARTISTS } from '../videos.js';
 import { Result, ExitButton } from './Common.jsx';
+import { loadPose, armsFromLandmarks, matchScore, BONES } from './pose.js';
 
 /* ===== The dancer: a simple figure moved by joint angles =====
    Angles in degrees: 0 = pointing down, + turns toward the right of the screen, 180 = up. */
@@ -107,56 +108,112 @@ function makeSynth(ac, master) {
   };
 }
 
+// Where every move of a routine starts (in beats) and the dancer's pose at beat b
+function timeline(r) { let acc = INTRO_BEATS; return r.steps.map(([, n]) => { const st = acc; acc += n; return st; }); }
+function poseAt(r, starts, b) {
+  if (b < INTRO_BEATS) return { pose: { ...POSES.neutral, y: -Math.abs(Math.sin(b * Math.PI)) * 4 }, cur: -1 };
+  let cur = starts.findIndex((st, i) => b >= st && b < st + r.steps[i][1]);
+  if (cur < 0) cur = r.steps.length - 1;
+  const frames = MOVES[r.steps[cur][0]][2], hb = (b - starts[cur]) * 2, fi = Math.floor(hb);
+  return { pose: mix(POSES[frames[fi % frames.length]], POSES[frames[(fi + 1) % frames.length]], ease(hb - fi)), cur };
+}
+const JUDGE = [[0.78, 'PERFECT', '#FFC94D', 100], [0.6, 'GREAT', '#8EF0B0', 70], [0.42, 'GOOD', '#3DD9FF', 40], [0, 'MISS', '#8A8AA3', 0]];
+
 export function Dance({ mult, award, track, onExit, onAgain }) {
-  const [routine, setRoutine] = useState(null);
   const [phase, setPhase] = useState('pick'); // pick → play → done
   const [, setTick] = useState(0);
   const [res, setRes] = useState(null);
   const [cam, setCam] = useState(false);
-  const [camErr, setCamErr] = useState('');
-  const video = useRef(null);
-  const stream = useRef(null);
-  const ac = useRef(null);
-  const g = useRef(null);
-  const raf = useRef();
+  const [camMsg, setCamMsg] = useState('');
+  const [tracker, setTracker] = useState(null); // the pose model, once loaded
+  const video = useRef(null), canvas = useRef(null), stream = useRef(null);
+  const ac = useRef(null), g = useRef(null), raf = useRef(), live = useRef({ arms: null, match: 0, lm: null, lastT: 0 });
   const [band, setBand] = useState(ARTISTS[0].key);
 
+  const attach = (el) => { video.current = el; if (el && stream.current && el.srcObject !== stream.current) { el.srcObject = stream.current; el.play().catch(() => {}); } };
   const stopCam = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; setCam(false); };
   useEffect(() => () => { stopCam(); cancelAnimationFrame(raf.current); g.current?.master?.disconnect(); }, []);
   const toggleCam = async () => {
-    if (cam) return stopCam();
-    setCamErr('');
+    if (cam) { stopCam(); return; }
+    setCamMsg('');
+    if (!navigator.mediaDevices?.getUserMedia) { setCamMsg('הדפדפן הזה לא תומך במצלמה.'); return; }
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
       setCam(true);
-      setTimeout(() => { if (video.current) { video.current.srcObject = stream.current; video.current.play().catch(() => {}); } }, 50);
-    } catch (e) { setCamErr('לא הצלחתי לפתוח את המצלמה — צריך לאשר גישה בדפדפן.'); }
-    return undefined;
+      if (!tracker) {
+        setCamMsg('טוען זיהוי תנועה…');
+        loadPose().then((t) => { setTracker(t); setCamMsg(''); }).catch(() => setCamMsg('המצלמה עובדת, אבל זיהוי התנועה לא נטען — אפשר לרקוד בלי ניקוד.'));
+      }
+    } catch (e) { setCamMsg('לא הצלחתי לפתוח את המצלמה — צריך לאשר גישה למצלמה בדפדפן (בסמל המנעול ליד הכתובת).'); }
   };
 
+  // Body tracking + drawing the skeleton on the camera picture (runs whenever the camera is on)
+  const trackFrame = () => {
+    const v = video.current, c = canvas.current, L = live.current;
+    if (!tracker || !v || v.readyState < 2 || !c) return;
+    const now = performance.now();
+    if (now - L.lastT < 33) return;
+    L.lastT = now;
+    let lm = null;
+    try { lm = tracker.detectForVideo(v, now).landmarks?.[0] || null; } catch (e) { return; }
+    L.lm = lm; L.arms = armsFromLandmarks(lm);
+    if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+    const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
+    if (!lm) return;
+    const col = L.match >= 0.6 ? '#8EF0B0' : L.match >= 0.42 ? '#FFC94D' : '#FF5C9E';
+    x.lineWidth = Math.max(4, c.width / 90); x.lineCap = 'round'; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = 12;
+    BONES.forEach(([i, j]) => { if ((lm[i].visibility ?? 1) > 0.4 && (lm[j].visibility ?? 1) > 0.4) { x.beginPath(); x.moveTo(lm[i].x * c.width, lm[i].y * c.height); x.lineTo(lm[j].x * c.width, lm[j].y * c.height); x.stroke(); } });
+    [11, 12, 13, 14, 15, 16].forEach((i) => { x.beginPath(); x.fillStyle = '#fff'; x.arc(lm[i].x * c.width, lm[i].y * c.height, x.lineWidth * 0.9, 0, 7); x.fill(); });
+  };
+  // Keep tracking on the choose screen too, so you can check that the camera sees you
+  useEffect(() => {
+    if (phase !== 'pick' || !cam) return undefined;
+    let id; const loop = () => { trackFrame(); setTick((t) => t + 1); id = requestAnimationFrame(loop); }; id = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(id);
+  }, [phase, cam, tracker]); // eslint-disable-line
+
   const start = (r) => {
-    setRoutine(r);
     try { ac.current = ac.current || new (window.AudioContext || window.webkitAudioContext)(); ac.current.resume(); } catch (e) { ac.current = null; }
     const a = ac.current, master = a ? a.createGain() : null;
     if (master) { master.gain.value = 0.5; master.connect(a.destination); }
-    const beats = INTRO_BEATS + r.steps.reduce((s, [, n]) => s + n, 0);
-    g.current = { r, beats, master, synth: a ? makeSynth(a, master) : null, t0: (a ? a.currentTime : performance.now() / 1000) + 0.3, next: 0 };
+    const beats = INTRO_BEATS + r.steps.reduce((s2, [, n]) => s2 + n, 0);
+    g.current = { r, starts: timeline(r), beats, master, synth: a ? makeSynth(a, master) : null, t0: (a ? a.currentTime : performance.now() / 1000) + 0.3, next: 0,
+      beatBest: 0, lastBeat: -1, judged: [], judge: null, scored: !!(cam && tracker) };
     setPhase('play');
   };
-  const nowBeat = () => { const s = g.current; const t = (ac.current ? ac.current.currentTime : performance.now() / 1000) - s.t0; return (t * s.r.bpm) / 60; };
+  const nowBeat = () => { const s2 = g.current; const t = (ac.current ? ac.current.currentTime : performance.now() / 1000) - s2.t0; return (t * s2.r.bpm) / 60; };
 
   useEffect(() => {
     if (phase !== 'play') return undefined;
     const loop = () => {
-      const s = g.current, b = nowBeat(), spb = 60 / s.r.bpm;
-      if (s.synth) while (s.next < s.beats * 2 && (s.next / 2) * spb < b * spb + 0.15) { s.synth(Math.floor(s.next / 2), s.t0 + (s.next / 2) * spb, s.next % 2 === 1); s.next++; }
-      if (b >= s.beats + 1) {
+      const s2 = g.current, b = nowBeat(), spb = 60 / s2.r.bpm, L = live.current;
+      if (s2.synth) while (s2.next < s2.beats * 2 && (s2.next / 2) * spb < b * spb + 0.15) { s2.synth(Math.floor(s2.next / 2), s2.t0 + (s2.next / 2) * spb, s2.next % 2 === 1); s2.next++; }
+      trackFrame();
+      if (s2.scored && b >= INTRO_BEATS) {
+        // compare with the dancer now and a moment ago (people follow a little behind)
+        const m = Math.max(matchScore(L.arms, poseAt(s2.r, s2.starts, b).pose), matchScore(L.arms, poseAt(s2.r, s2.starts, b - 0.35).pose));
+        L.match = L.match * 0.6 + m * 0.4;
+        const beat = Math.floor(b);
+        if (beat !== s2.lastBeat) {
+          if (s2.lastBeat >= INTRO_BEATS) {
+            const j = JUDGE.find(([min]) => s2.beatBest >= min);
+            s2.judged.push(s2.beatBest);
+            s2.judge = { text: L.arms?.seen === false && s2.beatBest === 0 ? 'לא רואים אותך 👀' : j[1], c: j[2], key: s2.lastBeat };
+          }
+          s2.lastBeat = beat; s2.beatBest = 0;
+        }
+        s2.beatBest = Math.max(s2.beatBest, m);
+      }
+      if (b >= s2.beats + 1) {
         setPhase('done');
-        setRes({ ...award('dance', s.r.base), name: s.r.name, moves: s.r.steps.length });
+        const avg = s2.judged.length ? s2.judged.reduce((x2, y2) => x2 + y2, 0) / s2.judged.length : 0;
+        const counts = JUDGE.map(([min], i) => s2.judged.filter((v2) => v2 >= min && (i === 0 || v2 < JUDGE[i - 1][0])).length);
+        const raw = s2.scored ? Math.round(s2.r.base * (0.4 + avg)) : s2.r.base;
+        setRes({ ...award('dance', raw), name: s2.r.name, moves: s2.r.steps.length, scored: s2.scored, pct: Math.round(avg * 100), counts });
         track('games');
         return;
       }
-      setTick((x) => x + 1);
+      setTick((x2) => x2 + 1);
       raf.current = requestAnimationFrame(loop);
     };
     raf.current = requestAnimationFrame(loop);
@@ -164,27 +221,42 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
   }, [phase]); // eslint-disable-line
 
   const bandName = ARTISTS.find((a) => a.key === band)?.name || '';
-  const camBox = (
-    <div className={`dance-cam ${cam ? 'on' : ''}`}>
-      {cam ? <video ref={video} muted playsInline /> : null}
-      <button className="cam-btn" onClick={toggleCam}>{cam ? '✕ סגירת מראה' : '📷 מראה'}</button>
+  const L = live.current;
+  const camPanel = (big) => (
+    <div className={`cam-panel ${big ? 'big' : ''}`}>
+      {cam ? (
+        <div className="cam-view">
+          <video ref={attach} autoPlay muted playsInline />
+          <canvas ref={canvas} />
+          {!tracker && <span className="cam-note">{camMsg || 'טוען…'}</span>}
+          {tracker && !L.lm && <span className="cam-note">עמדו רחוק יותר כך שרואים אתכם מהמותניים ומעלה 🙋</span>}
+          {tracker && L.lm && phase === 'pick' && <span className="cam-note ok">רואים אותך! ✓</span>}
+        </div>
+      ) : null}
+      <button className="cam-btn" onClick={toggleCam}>{cam ? '✕ כיבוי מצלמה' : '📷 מצלמה + ניקוד'}</button>
     </div>
   );
 
   if (phase === 'pick') {
     return (
       <div className="wrap"><div className="play game-play dance-play">
-        <div className="bar"><ExitButton onExit={onExit} /><span className="stat">Dance Studio 💃</span></div>
+        <div className="bar"><ExitButton onExit={() => { stopCam(); onExit(); }} /><span className="stat">Dance Studio 💃</span></div>
         <div className="dance-hero">
-          <Figure pose={POSES.heartTilt} color="#FF5C9E" size={150} />
-          <div><h2>Dance Studio</h2><p className="note">רוקדים יחד עם הדמות! בתחתית רואים את התנועות הבאות, ולפני כל ריקוד יש ספירה 5-6-7-8. אפשר לפתוח "מראה" ולראות את עצמך ליד הדמות.</p></div>
+          <Figure pose={POSES.heartTilt} color="#FF5C9E" size={130} />
+          <div><h2>Dance Studio</h2><p className="note">רוקדים יחד עם הדמות! בתחתית רואים את התנועות הבאות. עם המצלמה — מקבלים ציון על כל פעמה בזמן אמת (PERFECT / GREAT / GOOD). הווידאו נשאר רק במכשיר שלך.</p></div>
+        </div>
+        <div className="cam-setup">
+          {camPanel(true)}
+          {camMsg && cam && tracker === null && <div className="note">{camMsg}</div>}
+          {camMsg && !cam && <div className="warn">{camMsg}</div>}
+          {!cam && <p className="note">טיפ: הניחו את הטלפון או המחשב כך שרואים אתכם מהמותניים ומעלה, עם אור טוב.</p>}
         </div>
         <div className="routines">
           {ROUTINES.map((r) => (
             <button key={r.id} className="routine" style={{ '--c': r.color }} onClick={() => start(r)}>
               <b>{r.name}</b><span>{r.level} · {r.bpm} BPM · {r.steps.length} תנועות</span>
               <span className="mini-moves">{[...new Set(r.steps.map(([m]) => MOVES[m][1]))].join(' ')}</span>
-              <i>▶ רוקדים</i>
+              <i>▶ רוקדים{cam && tracker ? ' עם ניקוד' : ''}</i>
             </button>
           ))}
         </div>
@@ -193,46 +265,40 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
           <select value={band} onChange={(e) => setBand(e.target.value)}>{ARTISTS.map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}</select>
           <a className="btn ghost" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(bandName + ' dance practice mirrored')}`} target="_blank" rel="noopener noreferrer">Dance Practice ביוטיוב ↗</a>
         </div>
-        {camErr && <div className="warn">{camErr}</div>}
       </div></div>
     );
   }
 
   // ---- playing ----
-  const s = g.current, r = s.r, b = phase === 'play' ? nowBeat() : s.beats;
-  let pose = POSES.neutral, cur = -1, curStart = 0, acc = INTRO_BEATS;
-  const starts = r.steps.map(([, n]) => { const st = acc; acc += n; return st; });
-  if (b >= INTRO_BEATS) {
-    cur = starts.findIndex((st, i) => b >= st && b < st + r.steps[i][1]);
-    if (cur < 0) cur = r.steps.length - 1;
-    curStart = starts[cur];
-    const frames = MOVES[r.steps[cur][0]][2];
-    const hb = (b - curStart) * 2, fi = Math.floor(hb);
-    pose = mix(POSES[frames[fi % frames.length]], POSES[frames[(fi + 1) % frames.length]], ease(hb - fi));
-  } else {
-    const bounce = Math.abs(Math.sin(b * Math.PI));
-    pose = { ...POSES.neutral, y: -bounce * 4 };
-  }
+  const s = g.current, r = s.r, b = phase === 'play' ? nowBeat() : s.beats, starts = s.starts;
+  const { pose, cur } = poseAt(r, starts, b);
   const count = b < INTRO_BEATS ? Math.floor(b) + 1 : Math.floor((b - INTRO_BEATS) % 8) + 1;
   const pxPerBeat = 34;
+  const done = s.judged.length, avg = done ? s.judged.reduce((x2, y2) => x2 + y2, 0) / done : 0;
+  const prog = Math.min(100, Math.round(((b - INTRO_BEATS) / (s.beats - INTRO_BEATS)) * 100));
   return (
     <div className="wrap"><div className="play game-play dance-play">
       <div className="bar">
         <ExitButton onExit={() => { stopCam(); onExit(); }} />
-        <div style={{ display: 'flex', gap: 8 }}><span className="stat" style={{ color: r.color }}>{r.name}</span><span className="stat">{Math.min(100, Math.round(((b - INTRO_BEATS) / (s.beats - INTRO_BEATS)) * 100)) > 0 ? `${Math.min(100, Math.round(((b - INTRO_BEATS) / (s.beats - INTRO_BEATS)) * 100))}%` : 'מוכנים?'}</span></div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <span className="stat" style={{ color: r.color }}>{r.name}</span>
+          {s.scored && <span className="stat" style={{ color: 'var(--gold)', fontWeight: 800 }}>⭐ {Math.round(avg * 100)}%</span>}
+          <span className="stat">{prog > 0 ? `${prog}%` : 'מוכנים?'}</span>
+        </div>
       </div>
-      <div className="dance-stage" style={{ '--c': r.color }}>
+      <div className={`dance-stage ${cam ? 'split' : ''}`} style={{ '--c': r.color }}>
         <div className="dance-floor" style={{ backgroundPositionX: `${-b * 20}px` }} />
         <div className="dance-spot" style={{ opacity: 0.5 + Math.abs(Math.sin(b * Math.PI)) * 0.5 }} />
-        <div className="dance-main"><Figure pose={pose} color={r.color} size={200} /></div>
-        {camBox}
-        <div className={`dance-count ${b < INTRO_BEATS && b >= 4 ? 'big' : ''}`} key={Math.floor(b)}>
-          {b < INTRO_BEATS ? (b >= 4 ? count : '♪') : count}
-        </div>
+        <div className="dance-main"><Figure pose={pose} color={r.color} size={cam ? 160 : 200} /></div>
+        {camPanel(false)}
+        {s.scored && b >= INTRO_BEATS && (
+          <div className="match-meter"><span>התאמה</span><div><i style={{ height: `${Math.round(L.match * 100)}%`, background: L.match >= 0.6 ? '#8EF0B0' : L.match >= 0.42 ? '#FFC94D' : '#FF5C9E' }} /></div></div>
+        )}
+        {s.judge && <div key={s.judge.key} className="dance-judge" style={{ color: s.judge.c }}>{s.judge.text}</div>}
+        <div className={`dance-count ${b < INTRO_BEATS && b >= 4 ? 'big' : ''}`} key={Math.floor(b)}>{b < INTRO_BEATS ? (b >= 4 ? count : '♪') : count}</div>
         {cur >= 0 && <div className="dance-now"><span>{MOVES[r.steps[cur][0]][1]}</span>{MOVES[r.steps[cur][0]][0]}</div>}
         {b < INTRO_BEATS && <div className="dance-ready">{b < 4 ? 'מתכוננים… 🎶' : '5 · 6 · 7 · 8!'}</div>}
       </div>
-      {/* Pictograms of the next moves (like Just Dance): they slide toward the line */}
       <div className="picto-track">
         <div className="picto-line" />
         <div className="picto-rail" style={{ transform: `translateX(${-(b - INTRO_BEATS) * pxPerBeat}px)` }}>
@@ -244,8 +310,10 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
           ))}
         </div>
       </div>
-      {res && <Result title="איזה ריקוד! 💃" pts={res.pts}
-        lines={`רקדת את "${res.name}" — ${res.moves} תנועות!\nשיעור נקודות במשחק הזה: ${Math.round(res.m * 100)}%`}
+      {res && <Result title={res.scored ? (res.pct >= 75 ? 'כוכב/ת ריקוד! 🌟' : res.pct >= 50 ? 'איזה ריקוד! 💃' : 'יפה! עוד קצת אימון 💪') : 'איזה ריקוד! 💃'} pts={res.pts}
+        lines={res.scored
+          ? `ציון התאמה: ${res.pct}%\nPERFECT ${res.counts[0]} · GREAT ${res.counts[1]} · GOOD ${res.counts[2]} · MISS ${res.counts[3]}\nשיעור נקודות: ${Math.round(res.m * 100)}%`
+          : `רקדת את "${res.name}" — ${res.moves} תנועות!\nעם המצלמה מקבלים גם ציון 📷\nשיעור נקודות: ${Math.round(res.m * 100)}%`}
         againLabel={`לרקוד שוב (${Math.round(mult('dance') * 100)}%)`} onAgain={() => { stopCam(); onAgain(); }} onExit={() => { stopCam(); onExit(); }} />}
     </div></div>
   );
