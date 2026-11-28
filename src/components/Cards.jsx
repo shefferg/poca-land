@@ -11,9 +11,13 @@ const SPARKS = [8, 26, 44, 62, 80, 92];
 function Art({ card, img, big }) {
   const mythic = card.r === 4;
   // Clip card: the music video plays on the card (big view); the small card shows its picture
-  const clip = card.clip && (big
-    ? <iframe className="clipframe" src={`https://www.youtube-nocookie.com/embed/${card.clip}?autoplay=1&mute=1&controls=0&loop=1&playlist=${card.clip}&start=30&playsinline=1&rel=0&modestbranding=1`} title={card.vname} allow="autoplay; encrypted-media" tabIndex={-1} />
-    : <img src={`https://i.ytimg.com/vi/${card.clip}/hqdefault.jpg`} alt="" loading="lazy" className="clipthumb" />);
+  // Clip card: moments from the music video fade one into another (no video player on the card,
+  // so no ads); the full clip plays only from the "watch the clip" button.
+  const clip = card.clip && (
+    <div className={`clipframes${big ? ' big' : ''}`}>
+      {['hq1', 'hq2', 'hq3', 'hqdefault'].map((f, i) => <img key={f} src={`https://i.ytimg.com/vi/${card.clip}/${f}.jpg`} alt="" loading="lazy" style={{ animationDelay: `${i * 2}s` }} />)}
+    </div>
+  );
   const media = clip || (img?.videoUrl && mythic)
     ? (clip || <video src={img.videoUrl} poster={img.url} autoPlay muted loop playsInline />)
     : img?.url ? <img src={img.url} alt={big ? card.member : ''} loading="lazy" /> : null;
