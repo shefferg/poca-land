@@ -75,6 +75,8 @@ export function guessCard(path, taken = new Set(), { bandOnly = false } = {}) {
   const file = parts.pop().replace(/\.[^.]+$/, '');
   const folder = parts.join(' ');
   const text = norm(`${folder} ${file}`), fileN = norm(file);
+  // "Stray Kids - Felix/photo.jpg": the person's name may be in the folder instead of the file
+  const who = norm(`${parts[parts.length - 1] || ''} ${file}`);
   const isVideo = /\.(mp4|webm|mov)$/i.test(path);
 
   // Band or soloist: the folder decides first, then the file name
@@ -83,7 +85,7 @@ export function guessCard(path, taken = new Set(), { bandOnly = false } = {}) {
   const group = folderBand || (folderSolo !== null ? SOLO : null) || findBand(fileN)
     || (squash(folder).includes(squash('סולו')) || squash(folder).includes('solo') ? SOLO : null);
 
-  // Unit cards, when the file names one ("3RACHA.jpg")
+  // Unit cards, when the file names one ("3RACHA.jpg") — none exist now, kept for later
   const unit = CARDS.filter((c) => c.kind === 'group' && (!group || c.gid === group.id))
     .sort((a, b) => b.member.length - a.member.length).find((c) => squash(fileN).includes(squash(c.member)));
   if (unit) return { card: unit, why: 'יחידה' };
@@ -95,7 +97,6 @@ export function guessCard(path, taken = new Set(), { bandOnly = false } = {}) {
     if (j < 0) return { card: null, full: true, why: `כבר יש תמונה לכל 8 הקלפים של ${g.name}` };
     return { card: CARDS.find((c) => c.id === `band-${g.id}-${j}`), why: 'קלף להקה' };
   };
-  if (bandOnly && group && !group.solo) return bandCard(group);
 
   // Member (longest name first, so "Jeongyeon" beats "Jeon…")
   const candidates = [];
@@ -103,11 +104,10 @@ export function guessCard(path, taken = new Set(), { bandOnly = false } = {}) {
   else GROUPS.forEach((g) => g.m.forEach((m, i) => {
     if (group && g.id !== group.id) return;
     const ms = squash(m);
-    if (ms && nameIn(fileN, ms)) candidates.push({ g, i, m, len: ms.length });
+    if (ms && nameIn(who, ms)) candidates.push({ g, i, m, len: ms.length });
   }));
   if (!candidates.length) {
-    if (group && !group.solo) return bandCard(group);
-    return { card: null, why: 'לא זיהיתי להקה או שם — שימי את התמונות בתיקייה עם שם הלהקה' };
+    return { card: null, why: group ? `לא זיהיתי מי מ-${group.name} בתמונה — כרטיסים הם רק של חברים, לא של כל הלהקה` : 'לא זיהיתי להקה או שם — שימי את התמונות בתיקייה בשם "להקה - חבר"' };
   }
   const best = Math.max(...candidates.map((c) => c.len));
   const top = candidates.filter((c) => c.len === best);

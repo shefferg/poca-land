@@ -24,7 +24,7 @@ const BY_LABEL = Object.fromEntries(ALL.map((c) => [label(c), c]));
 export function UploadKit() {
   const [items, setItems] = useState([]); // { file, url, card, credit, license }
   const [busy, setBusy] = useState(false);
-  const [bandOnly, setBandOnly] = useState(true);
+  const bandOnly = false; // cards are of individual people only
 
   // Each file gets a card guessed from its name/folder; the user can change it.
   const add = (e) => {
@@ -89,11 +89,7 @@ export function UploadKit() {
         <li>לחצי "הורדת קובץ מוכן" — תקבלי קובץ zip. פתחי אותו.</li>
         <li>ב-GitHub, בתיקייה src/cards: Add file ← Upload files, גררי את כל הקבצים מתוך ה-zip ולחצי Commit changes.</li>
       </ol>
-      <p className="note" style={{ fontSize: 14 }}>טיפ: תיקייה לכל להקה או אמן, בשם שלהם (למשל <b>TWICE</b>, <b>NCT DREAM</b>, <b>IU</b>) — כמו התיקיות של gallery-dl. אפשר לבחור את התיקייה הראשית עם כל התיקיות בבת אחת. כל להקה מקבלת עד 8 תמונות, לפי הסדר מהקלף הרגיל ועד המיתי. סרטון mp4 הולך לקלף המיתי.</p>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
-        <input type="checkbox" checked={bandOnly} onChange={(e) => setBandOnly(e.target.checked)} style={{ width: 18, height: 18 }} />
-        תמונות בתיקייה של להקה הולכות לקלפי הלהקה (גם אם מופיע בשם הקובץ שם של חבר)
-      </label>
+      <p className="note" style={{ fontSize: 14 }}>טיפ: תיקייה לכל חבר בשם "להקה - חבר" (למשל <b>Stray Kids - Felix</b>, או <b>IU</b> לסולנים) — כמו התיקיות מקובץ ה-CSV. אפשר לבחור את התיקייה הראשית עם כל התיקיות בבת אחת. כל חבר מקבל עד 8 תמונות, מהקלף הרגיל ועד המיתי. הקלפים הם רק של אנשים — לא של כל הלהקה, לא לוגואים ולא עטיפות.</p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <label className="btn pink" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', position: 'relative' }}>
           בחירת תמונות
