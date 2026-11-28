@@ -4,7 +4,8 @@ import { CAPSULE_COST, CLAW_COST, GACHA_TIERS, GACHA_ITEMS, GACHA_BANDS, LIGHTST
 const tierOf = (id) => GACHA_TIERS.find((t) => t.id === id);
 
 /* ---------- Light stick drawing (original shapes) ---------- */
-export function LightStick({ shape, color, size = 60, glow = true }) {
+export function LightStick({ shape, color, size = 60, glow = true, label }) {
+  const gid = `ls-${shape}-${color.replace(/[^a-z0-9]/gi, '')}`; // one gradient per shape+color
   const heads = {
     heart: <path d="M30 40s-15-9-15-19c0-5 4-9 8.5-9 3 0 5 1.6 6.5 4 1.5-2.4 3.5-4 6.5-4 4.5 0 8.5 4 8.5 9 0 10-15 19-15 19z" />,
     star: <path d="M30 6l6 12.5 13.5 2-9.8 9.5 2.3 13.5L30 37l-12 6.5 2.3-13.5-9.8-9.5 13.5-2z" />,
@@ -18,13 +19,14 @@ export function LightStick({ shape, color, size = 60, glow = true }) {
   return (
     <svg width={size} height={size * 2} viewBox="0 0 60 120" className="ls-svg" style={glow ? { filter: `drop-shadow(0 0 8px ${color})` } : undefined} aria-hidden="true">
       <defs>
-        <radialGradient id={`g-${shape}`} cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#fff" /><stop offset=".45" stopColor={color} /><stop offset="1" stopColor={color} stopOpacity=".85" /></radialGradient>
+        <radialGradient id={gid} cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#fff" /><stop offset=".45" stopColor={color} /><stop offset="1" stopColor={color} stopOpacity=".85" /></radialGradient>
       </defs>
       <rect x="26" y="44" width="8" height="10" rx="2" fill="#E8E5F2" />
       <rect x="24" y="52" width="12" height="62" rx="6" fill="#2A2638" stroke="#4A4363" />
       <rect x="27" y="62" width="6" height="10" rx="3" fill={color} opacity=".9" />
       <circle cx="30" cy="86" r="3" fill="#8A8AA3" />
-      <g fill={`url(#g-${shape})`} stroke="#fff" strokeOpacity=".6" strokeWidth="1.5">{heads[shape]}</g>
+      {label && <text x="30" y="104" textAnchor="middle" fontSize={label.length > 7 ? 4 : 5.5} fontWeight="800" fill={color} transform="rotate(-90 30 100)" style={{ letterSpacing: '.3px' }}>{label}</text>}
+      <g fill={`url(#${gid})`} stroke="#fff" strokeOpacity=".6" strokeWidth="1.5">{heads[shape]}</g>
     </svg>
   );
 }
@@ -240,11 +242,11 @@ function ClawMachine({ game, onPay, onWin }) {
         <div className="overlay prize-overlay" role="dialog" aria-modal="true" aria-label="זכית!">
           <div className="prize-stage shown">
             <div className="rays" style={{ '--c': won.ls.color }} />
-            <div className="ls-win"><LightStick shape={won.ls.shape} color={won.ls.color} size={90} /></div>
+            <div className="ls-win"><LightStick shape={won.ls.shape} color={won.ls.color} size={90} label={won.ls.band} /></div>
             <div className="prize-item">
               <div className="tag" style={{ background: won.ls.color, color: '#0E0C16' }}>זכית!{won.isNew ? ' · חדש!' : ` · ×${won.count}`}</div>
-              <h2>{won.ls.name}</h2>
-              <p className="note">נוסף לאוסף הלייטסטיקים שלך ✨</p>
+              <h2>לייטסטיק <bdi>{won.ls.band}</bdi></h2>
+              <p className="note">{won.ls.fan ? <>לכל ה-<bdi>{won.ls.fan}</bdi>! </> : ''}נוסף לאוסף שלך ✨</p>
             </div>
           </div>
           <div className="actions"><button className="btn pink" onClick={() => setWon(null)}>יש!! 🎉</button></div>
@@ -276,7 +278,7 @@ export function Shop({ game, onCapsule, onClawPay, onClawWin }) {
         {LIGHTSTICKS.map((l) => (
           <div key={l.id} className={`shelf-item ${sticks[l.id] ? '' : 'missing'}`} title={sticks[l.id] ? l.name : 'עוד לא זכית'}>
             <LightStick shape={l.shape} color={sticks[l.id] ? l.color : '#3A3550'} size={30} glow={!!sticks[l.id]} />
-            <span>{sticks[l.id] ? l.name.replace('לייטסטיק ', '') : '?'}</span>
+            <span>{sticks[l.id] ? l.band : '?'}</span>
             {sticks[l.id] > 1 && <b className="cnt">×{sticks[l.id]}</b>}
           </div>
         ))}

@@ -51,15 +51,11 @@ export function rollCapsule(gid) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-// Light sticks for the claw machine: original designs (shape + color), not copies of real ones
-export const LIGHTSTICKS = [
-  { id: 'ls-heart', name: 'לייטסטיק לב ורוד', shape: 'heart', color: '#FF5C9E' },
-  { id: 'ls-star', name: 'לייטסטיק כוכב זהב', shape: 'star', color: '#FFC94D' },
-  { id: 'ls-ball', name: 'לייטסטיק כדור תכלת', shape: 'ball', color: '#3DD9FF' },
-  { id: 'ls-crown', name: 'לייטסטיק כתר סגול', shape: 'crown', color: '#B98CFF' },
-  { id: 'ls-moon', name: 'לייטסטיק ירח כסוף', shape: 'moon', color: '#DCE6FF' },
-  { id: 'ls-diamond', name: 'לייטסטיק יהלום מנטה', shape: 'diamond', color: '#6BE8D2' },
-  { id: 'ls-cloud', name: 'לייטסטיק ענן קשת', shape: 'cloud', color: '#FFB3D9' },
-  { id: 'ls-bolt', name: 'לייטסטיק ברק כתום', shape: 'bolt', color: '#FFA96B' }
-];
+// Light sticks for the claw machine: one per band, in the band's color, with its name.
+// Original designs made for the site — not copies of the official light sticks.
+const SHAPES = ['heart', 'star', 'ball', 'crown', 'moon', 'diamond', 'cloud', 'bolt'];
+export const LIGHTSTICKS = GACHA_BANDS.map((g, i) => ({
+  id: `ls-${g.id}`, gid: g.id, band: g.name, name: `לייטסטיק ${g.name}`, shape: SHAPES[i % SHAPES.length], color: g.dot,
+  fan: FANDOMS[g.id]
+}));
 export const LS_BY_ID = Object.fromEntries(LIGHTSTICKS.map((l) => [l.id, l]));
