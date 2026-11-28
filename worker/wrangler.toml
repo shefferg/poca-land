@@ -1,0 +1,6 @@
+# The upload worker on Cloudflare. GitHub updates it by itself whenever worker/ changes
+# (see .github/workflows/worker.yml). Its secrets (GITHUB_TOKEN, ADMIN_PASSWORD) stay in Cloudflare.
+name = "poca-upload"
+main = "upload-worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
