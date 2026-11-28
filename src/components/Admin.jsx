@@ -11,7 +11,7 @@ const slotOf = (id) => { const m = /^([a-z0-9]+)-(\d+)-(\d)$/.exec(id || ''); re
 const call = async (action, pw, body) => {
   const r = await fetch(`${UPLOAD_URL}?action=${action}`, { method: body ? 'POST' : 'GET', headers: { 'X-Admin-Password': pw, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.ok) { const e = new Error(j.error || 'error'); e.code = j.error; throw e; }
+  if (!r.ok || !j.ok) { const e = new Error(j.error || 'error'); e.code = j.error; e.status = j.status; throw e; }
   return j;
 };
 
@@ -85,7 +85,11 @@ export function Admin({ onClose }) {
   const del = async (c) => {
     setBusy((b) => ({ ...b, [c.id]: 'del' }));
     try { await call('delete', pw, { id: c.id }); setGone((g) => ({ ...g, [c.id]: true })); setMsg(`🗑 ${c.member} (${c.vname}) נמחק — ייעלם מהאתר בעוד כ-2 דקות.`); }
-    catch (e) { setMsg('המחיקה נכשלה. נסו שוב.'); }
+    catch (e) {
+      setMsg(e.code === 'bad-action' ? 'השליח ב-Cloudflare עוד לא מעודכן — צריך להדביק בו את הקוד החדש (Edit code ← Deploy).'
+        : e.code === 'not-found' ? 'הקלף כבר לא נמצא באתר (אולי כבר נמחק — רעננו את הדף).'
+        : `המחיקה נכשלה (${e.code || 'אין חיבור'}${e.status ? ' ' + e.status : ''}).`);
+    }
     setBusy((b) => { const n = { ...b }; delete n[c.id]; return n; }); setAskDel(null);
   };
   const siteCards = LIVE_CARDS.filter((c) => !c.clip && cardImage(c.id) && !gone[c.id] && (!q || `${c.member} ${c.group} ${c.id}`.toLowerCase().includes(q.toLowerCase())));
