@@ -4,7 +4,7 @@ import { ALBUMS } from '../albums.js';
 import { shuffle } from '../store.js';
 import { Result, ExitButton } from './Common.jsx';
 
-// "Which MV is it?": a frame of a music video starts zoomed-in and blurry and slowly comes into focus.
+// "Which MV is it?": a sharp frame from a music video — guess the song.
 const ROUNDS = 10, SECONDS = 12;
 const POOL = (() => {
   const seen = new Set(), out = [];
@@ -64,9 +64,6 @@ export function GuessMV({ mult, award, track, onExit, onAgain }) {
   };
 
   const answered = picked !== null;
-  const progress = 1 - left / SECONDS; // 0 → 1: blur and zoom go away
-  const blur = answered ? 0 : 22 * (1 - progress);
-  const zoom = answered ? 1 : 1 + 2.4 * (1 - progress);
   return (
     <div className="wrap"><div className="play game-play mv-play">
       <div className="bar">
@@ -77,8 +74,7 @@ export function GuessMV({ mult, award, track, onExit, onAgain }) {
         </div>
       </div>
       <div className={`mv-screen ${answered ? (picked === q.id ? 'ok' : 'bad') : ''}`}>
-        <img src={`https://i.ytimg.com/vi/${q.id}/${answered ? 'hqdefault' : q.frame}.jpg`} alt="" style={{ filter: `blur(${blur}px) saturate(1.2)`, transform: `scale(${zoom})`, transformOrigin: `${q.ox}% ${q.oy}%` }} />
-        <div className="mv-scan" />
+        <img key={q.id} src={`https://i.ytimg.com/vi/${q.id}/${q.frame}.jpg`} alt="" onError={(e) => { if (!e.currentTarget.src.includes('hqdefault')) e.currentTarget.src = `https://i.ytimg.com/vi/${q.id}/hqdefault.jpg`; }} />
         {!answered && <div className="mv-q">איזה קליפ זה? 🎬</div>}
         {answered && <div className="mv-answer"><b dir="auto">{q.title}</b><span>{q.artist}</span></div>}
         <div className="mv-timer"><div style={{ width: `${(left / SECONDS) * 100}%` }} /></div>

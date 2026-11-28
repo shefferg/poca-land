@@ -13,7 +13,7 @@ import { Dance } from './Dance.jsx';
 const GAMES = [
   { id: 'dance', name: 'Dance Studio', tag: 'רוקדים עם הדמות — רואים מראש את התנועות הבאות, כמו ב-Just Dance', art: ['💃', '🕺', '✨'], c1: '#FF5C9E', c2: '#FFC94D', info: '2 ריקודים · ביט מקורי · מראה במצלמה', comp: Dance, isNew: true },
   { id: 'stage', name: 'Neon Stage', tag: 'התווים מגיעים אלייך על כביש ניאון — לחצו בקצב של ביט K-pop', art: ['🎤', '🎶', '💜'], c1: '#7B2FF7', c2: '#FF3D8B', info: 'כ-50 שניות · ביט מקורי עם סאונד', comp: Highway, isNew: true },
-  { id: 'mv', name: 'איזה קליפ זה?', tag: 'קליפ מטושטש מתבהר לאט — נחשו מהר!', art: ['🎬', '📺', '✨'], c1: '#FF3D8B', c2: '#7B2FF7', info: '10 סיבובים · בונוס מהירות', comp: GuessMV, isNew: true },
+  { id: 'mv', name: 'איזה קליפ זה?', tag: 'תמונה מתוך קליפ — נחשו איזה שיר!', art: ['🎬', '📺', '✨'], c1: '#FF3D8B', c2: '#7B2FF7', info: '10 סיבובים · בונוס מהירות', comp: GuessMV, isNew: true },
   { id: 'rhythm', name: 'קצב לייטסטיק', tag: 'לבבות נופלים לקצב — לחצו בדיוק בזמן', art: ['💗', '💎', '⭐'], c1: '#3DD9FF', c2: '#3B5BFF', info: '40 שניות · קומבו ×2', comp: Rhythm, isNew: true },
   { id: 'catch', name: 'תפסו את הלבבות', tag: 'הזיזו את הסל ותפסו כמה שיותר', art: ['🧺', '💗', '💔'], c1: '#FFC94D', c2: '#FF6B3D', info: '3 חיים · נהיה מהיר', comp: Catch, isNew: true },
   { id: 'photo', name: 'מי בתמונה?', tag: 'קלף מסתובב — מי האיידול?', art: ['📸', '🃏', '💫'], c1: '#B98CFF', c2: '#FF5C9E', info: 'עד 10 סיבובים · רצף +5', comp: PhotoWho, isNew: true, hide: !PHOTO_GAME_READY },
