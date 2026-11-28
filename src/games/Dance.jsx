@@ -119,6 +119,21 @@ function poseAt(r, starts, b) {
 }
 const JUDGE = [[0.78, 'PERFECT', '#FFC94D', 100], [0.6, 'GREAT', '#8EF0B0', 70], [0.42, 'GOOD', '#3DD9FF', 40], [0, 'MISS', '#8A8AA3', 0]];
 
+// Real songs: the official Dance Practice video from the band's own YouTube channel
+export const REAL_DANCES = [
+  { id: 'illit-itsme', artist: 'ILLIT', song: "It's Me", yt: 'LM875jeR-PM', color: '#FF9ED2', base: 120 },
+];
+let ytApi = null;
+function loadYT() {
+  if (!ytApi) ytApi = new Promise((res) => {
+    if (window.YT?.Player) { res(window.YT); return; }
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev?.(); res(window.YT); };
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
+  });
+  return ytApi;
+}
+
 export function Dance({ mult, award, track, onExit, onAgain }) {
   const [phase, setPhase] = useState('pick'); // pick → play → done
   const [, setTick] = useState(0);
@@ -262,6 +277,59 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
     return () => cancelAnimationFrame(raf.current);
   }, [phase]); // eslint-disable-line
 
+  // ---- real song mode ----
+  const [real, setReal] = useState(null);
+  const [mirror, setMirror] = useState(false);
+  const ytBox = useRef(null), player = useRef(null), rs = useRef(null);
+  const startReal = (song) => { setRes(null); setReal(song); setPhase('real'); };
+  const finishReal = () => {
+    const R = rs.current; if (!R || R.done) return; R.done = true;
+    try { player.current?.pauseVideo(); } catch (e) { /* */ }
+    const seenPct = R.win ? R.seen / R.win : 0, actPct = R.win ? R.active / R.win : 0;
+    const enough = R.dur ? R.played >= Math.min(60, R.dur * 0.5) : R.played >= 60;
+    const earned = R.scored && enough && seenPct >= 0.6 && actPct >= 0.3;
+    const out = earned ? award('dance', Math.round(real.base * actPct * Math.min(1, R.played / (R.dur || R.played)))) : { pts: 0, m: mult('dance'), noPts: true };
+    setRes({ ...out, real: true, scored: R.scored, enough, seenPct: Math.round(seenPct * 100), pct: Math.round(actPct * 100), played: Math.round(R.played) });
+    if (earned) track('games');
+  };
+  useEffect(() => {
+    if (phase !== 'real' || !real) return undefined;
+    let alive = true, id;
+    rs.current = { win: 0, seen: 0, active: 0, played: 0, dur: 0, lastT: null, winStart: performance.now(), winMotion: 0, winSeen: false, judge: null, scored: false, done: false };
+    loadYT().then((YT) => {
+      if (!alive || !ytBox.current) return;
+      player.current = new YT.Player(ytBox.current, { videoId: real.yt, playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: { onStateChange: (e) => { if (e.data === 0) finishReal(); } } });
+    });
+    const loop = () => {
+      const R = rs.current, L = live.current, pl = player.current;
+      trackFrame();
+      let playing = false;
+      try { playing = pl?.getPlayerState?.() === 1; if (!R.dur) R.dur = pl?.getDuration?.() || 0; } catch (e) { /* */ }
+      if (playing) {
+        const t = pl.getCurrentTime();
+        if (R.lastT != null && t > R.lastT && t - R.lastT < 1.5) R.played += t - R.lastT; // seeking ahead doesn't count
+        R.lastT = t;
+        if (camRef.current && tRef.current) R.scored = true;
+        if (L.lm && L.arms?.seen) R.winSeen = true;
+        R.winMotion += L.motion || 0; L.motion = 0;
+        const now = performance.now();
+        if (now - R.winStart >= 600) {
+          R.win++; if (R.winSeen) R.seen++;
+          const lvl = !R.winSeen ? 0 : R.winMotion >= 160 ? 3 : R.winMotion >= 60 ? 2 : 1;
+          if (lvl >= 2) R.active++;
+          L.match = L.match * 0.5 + (lvl / 3) * 0.5;
+          if (R.scored) R.judge = { text: ['לא רואים אותך 👀', 'תזוזו! 🕺', 'GOOD 👍', 'GREAT 🔥'][lvl], c: ['#8A8AA3', '#FF5C9E', '#3DD9FF', '#FFC94D'][lvl], key: R.win };
+          R.winStart = now; R.winMotion = 0; R.winSeen = false;
+        }
+      } else { R.lastT = null; L.motion = 0; R.winStart = performance.now(); }
+      setTick((x) => x + 1);
+      if (alive) id = requestAnimationFrame(loop);
+    };
+    id = requestAnimationFrame(loop);
+    return () => { alive = false; cancelAnimationFrame(id); try { player.current?.destroy(); } catch (e) { /* */ } player.current = null; };
+  }, [phase, real]); // eslint-disable-line
+
   const bandName = ARTISTS.find((a) => a.key === band)?.name || '';
   const L = live.current;
   const camPanel = (big) => (
@@ -286,6 +354,38 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
     </div>
   );
 
+  if (phase === 'real' && real) {
+    const R = rs.current || {}, Lr = live.current;
+    const dancedPct = R.win ? Math.round((R.active / R.win) * 100) : 0;
+    return (
+      <div className="wrap"><div className="play game-play dance-play">
+        <div className="bar">
+          <ExitButton onExit={() => { setPhase('pick'); setReal(null); }} />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <span className="stat" style={{ color: real.color }}>{real.artist} · {real.song}</span>
+            {R.scored && <span className="stat" style={{ color: 'var(--gold)', fontWeight: 800 }}>🔥 {dancedPct}%</span>}
+          </div>
+        </div>
+        <div className="real-stage" style={{ '--c': real.color }}>
+          <div className={`real-video ${mirror ? 'mirror' : ''}`}><div ref={ytBox} /></div>
+          {camPanel(false)}
+          {R.judge && <div key={R.judge.key} className="dance-judge real-judge" style={{ color: R.judge.c }}>{R.judge.text}</div>}
+          {R.scored && <div className="match-meter real-meter"><span>אנרגיה</span><div><i style={{ height: `${Math.round((Lr.match || 0) * 100)}%`, background: (Lr.match || 0) >= 0.6 ? '#FFC94D' : (Lr.match || 0) >= 0.4 ? '#3DD9FF' : '#FF5C9E' }} /></div></div>}
+        </div>
+        <div className="real-controls">
+          <button className="btn ghost" onClick={() => setMirror((m) => !m)}>🪞 {mirror ? 'מצב מראה פועל' : 'מצב מראה כבוי'}</button>
+          <button className="btn" onClick={finishReal}>✓ סיימתי</button>
+        </div>
+        <p className="note">מפעילים את הסרטון ורוקדים יחד עם {real.artist}. המצלמה בודקת שרואים אותך ושאת/ה באמת רוקד/ת — נקודות רק עם מצלמה, ורק על זמן ריקוד אמיתי (דילוג קדימה לא נחשב).</p>
+        {res && <Result title={res.noPts ? 'לא קיבלת נקודות 🙈' : res.pct >= 70 ? 'רקדת כמו איידול! 🌟' : 'איזה ריקוד! 💃'} pts={res.pts}
+          lines={res.noPts
+            ? (res.played < 3 ? 'הסרטון לא הופעל.\nלחצו ▶ על הסרטון ורקדו יחד איתו 💃' : !res.scored ? 'בלי מצלמה לא מקבלים נקודות.\nהדליקו מצלמה ורקדו שוב 📷' : !res.enough ? `רקדת רק ${res.played} שניות.\nצריך לרקוד לפחות חצי מהשיר.` : `המצלמה ראתה אותך ${res.seenPct}% מהזמן, וריקוד פעיל ${res.pct}%.\nצריך שיראו אותך לפחות 60% מהזמן ולזוז כמו בריקוד.`)
+            : `ריקוד פעיל: ${res.pct}% · ${res.played} שניות\nשיעור נקודות: ${Math.round(res.m * 100)}%`}
+          againLabel="לרקוד שוב" onAgain={() => { setRes(null); setPhase('pick'); setTimeout(() => startReal(real), 0); }} onExit={() => { setRes(null); setPhase('pick'); setReal(null); }} />}
+      </div></div>
+    );
+  }
+
   if (phase === 'pick') {
     return (
       <div className="wrap"><div className="play game-play dance-play">
@@ -301,6 +401,17 @@ export function Dance({ mult, award, track, onExit, onAgain }) {
           {!(cam && tracker) && <p className="warn">⚠️ נקודות מקבלים רק כשהמצלמה דולקת ורואה אתכם רוקדים. בלי מצלמה — זה אימון בלבד.</p>}
           {!cam && <p className="note">טיפ: הניחו את הטלפון או המחשב כך שרואים אתכם מהמותניים ומעלה, עם אור טוב.</p>}
         </div>
+        <h3 className="real-title">🎤 שירים אמיתיים — ריקוד אמיתי</h3>
+        <div className="routines">
+          {REAL_DANCES.map((d) => (
+            <button key={d.id} className="routine real-song" style={{ '--c': d.color }} onClick={() => startReal(d)}>
+              <img src={`https://i.ytimg.com/vi/${d.yt}/mqdefault.jpg`} alt="" />
+              <b dir="auto">{d.song}</b><span>{d.artist} · Dance Practice רשמי</span>
+              <i>{cam && tracker ? '▶ רוקדים על נקודות' : '▶ אימון (בלי נקודות)'}</i>
+            </button>
+          ))}
+        </div>
+        <h3 className="real-title">🕺 ריקודי אימון עם הדמות</h3>
         <div className="routines">
           {ROUTINES.map((r) => (
             <button key={r.id} className="routine" style={{ '--c': r.color }} onClick={() => start(r)}>

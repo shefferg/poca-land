@@ -644,3 +644,16 @@ div.cell:hover { transform: none; }
 .cam-err { color: #FFB4B4; font-size: 12px; font-weight: 700; line-height: 1.4; max-width: 300px; }
 .cam-pick { margin-top: 4px; max-width: 260px; padding: 6px 10px; border-radius: 10px; background: #1d1a2b; color: #fff; border: 1px solid rgba(255,255,255,.2); font: inherit; font-size: 12px; }
 .cam-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+/* Real songs in Dance Studio */
+.real-title { margin: 14px 0 6px; font-size: 16px; }
+.real-song img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin-bottom: 6px; }
+.real-stage { position: relative; display: grid; grid-template-columns: 3fr 2fr; gap: 10px; direction: ltr; }
+.real-video { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; border: 2px solid var(--c); align-self: start; }
+.real-video > div, .real-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+.real-video.mirror iframe { transform: scaleX(-1); }
+.real-stage .cam-panel { position: relative; inset: auto; width: auto; }
+.real-stage .cam-panel .cam-view { aspect-ratio: 4 / 3; }
+.real-judge { top: 40%; }
+.real-meter { top: 10px; inset-inline-end: auto; right: 10px; }
+.real-controls { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+@media (max-width: 640px) { .real-stage { grid-template-columns: 1fr; } }
