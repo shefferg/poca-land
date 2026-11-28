@@ -6,7 +6,7 @@ import { Result, ExitButton } from './Common.jsx';
 
 const LEVELS = { easy: { n: 6, base: 40, label: 'קל', cols: [3, 4] }, med: { n: 8, base: 60, label: 'בינוני', cols: [4, 4] }, hard: { n: 12, base: 90, label: 'קשה', cols: [4, 6] } };
 
-export function Memory({ level, game, mult, award, onExit, onAgain }) {
+export function Memory({ level, game, mult, award, track, onExit, onAgain }) {
   const L = LEVELS[level];
   const [deck] = useState(() => {
     const pool = shuffle(CARDS.filter((c) => game.owned[c.id])).concat(shuffle(CARDS.filter((c) => !game.owned[c.id])));
@@ -33,6 +33,7 @@ export function Memory({ level, game, mult, award, onExit, onAgain }) {
       if (Object.keys(h).length === deck.length) {
         const bonus = mv <= L.n + 4;
         const r = award('memory', L.base * (bonus ? 1.25 : 1));
+        track('memoryGames'); track('games');
         setRes({ ...r, bonus, mv });
       }
     } else {

@@ -180,3 +180,59 @@ export const TRIVIA = [
       ['כללי', 'מה זה "אול-קיל" (all-kill)?', ['מקום 1 בכל מצעדי המוזיקה בבת אחת', 'ביטול הופעה', 'פירוק להקה', 'סוף סיבוב הופעות']],
       ['כללי', 'מה זה "לייטסטיק" ב-K-pop?', ['מקל תאורה רשמי של פאנדום', 'במת הופעה', 'כרטיס VIP', 'מיקרופון אלחוטי']]
 ];
+
+// ---------- Events ----------
+// Each event runs between start and end (inclusive, local dates). While it runs,
+// missions earn event tokens; tokens open event packs with themed cards
+// (one card per member). Add next year's events by copying an entry.
+export const EVENTS = [
+  {
+    id: 'xmas2026', name: 'כריסמס 2026', short: 'כריסמס', start: '2026-11-25', end: '2027-01-05',
+    color: '#FF4D5E', accent: '#5BD68A', token: 'כוכבי שלג', version: 'כריסמס', packCost: 2,
+    blurb: 'החברים לבושים בבגדי חג — אספו את קלפי הכריסמס לפני שהאירוע נגמר!'
+  },
+  {
+    id: 'halloween2027', name: 'הלווין 2027', short: 'הלווין', start: '2027-10-20', end: '2027-11-03',
+    color: '#FF8A3D', accent: '#9B6BFF', token: 'דלעות', version: 'הלווין', packCost: 2,
+    blurb: 'תחפושות, דלעות ואווירה מפחידה — קלפי הלווין זמינים רק בתקופת האירוע.'
+  }
+];
+
+// Missions are the same shape for every event. daily: resets every day.
+// key = what is counted; goal = how many; reward = event tokens.
+export const MISSIONS = [
+  { id: 'visit', daily: true, key: 'visit', goal: 1, reward: 1, text: 'היכנס/י לאתר היום' },
+  { id: 'games2', daily: true, key: 'games', goal: 2, reward: 1, text: 'שחק/י 2 משחקים היום' },
+  { id: 'memory5', key: 'memoryGames', goal: 5, reward: 3, text: 'סיים/י 5 משחקי זיכרון' },
+  { id: 'trivia30', key: 'triviaCorrect', goal: 30, reward: 3, text: 'ענה/י נכון על 30 שאלות טריוויה' },
+  { id: 'who10', key: 'whoStreak', goal: 10, reward: 3, max: true, text: 'הגע/י לרצף של 10 ב"מי חבר הלהקה?"' },
+  { id: 'packs5', key: 'packs', goal: 5, reward: 2, text: 'פתח/י 5 חבילות' },
+  { id: 'eventPacks3', key: 'eventPacks', goal: 3, reward: 2, text: 'פתח/י 3 חבילות אירוע' }
+];
+
+export const EVENT_CARDS = {};
+EVENTS.forEach((ev) => {
+  EVENT_CARDS[ev.id] = [];
+  GROUPS.forEach((g) => g.m.forEach((member, i) => {
+    const c = {
+      id: `ev-${ev.id}-${g.id}-${i}`, gid: g.id, mkey: `${g.id}-${i}`, group: g.name, member, vname: ev.version,
+      r: 2, rarityLabel: 'אירוע', rc: ev.color, num: 1, event: ev.id,
+      initial: member.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase(),
+      bg: `linear-gradient(160deg, ${ev.color}55, hsl(${g.hue + i * 9}, 40%, 22%) 60%, ${ev.accent}44)`
+    };
+    EVENT_CARDS[ev.id].push(c);
+    CARD_BY_ID[c.id] = c;
+  }));
+});
+
+const dayNum = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+export function todayNum(now = new Date()) { return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5; }
+
+// "?event=<id>" in the URL previews an event as if it were running (for testing).
+export function eventStatus(ev, now = new Date()) {
+  const t = todayNum(now);
+  const forced = typeof location !== 'undefined' && new URLSearchParams(location.search).get('event') === ev.id;
+  if (forced || (t >= dayNum(ev.start) && t <= dayNum(ev.end))) return { state: 'active', daysLeft: Math.max(0, dayNum(ev.end) - t) };
+  if (t < dayNum(ev.start)) return { state: 'upcoming', daysUntil: dayNum(ev.start) - t };
+  return { state: 'past' };
+}

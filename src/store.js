@@ -1,6 +1,6 @@
 // Game state: what the player owns and the rules that change it.
 // Everything is kept in localStorage, so no sign-in is needed.
-import { CARDS, RARITIES, PACK_COST, PITY, DECAY } from './data.js';
+import { CARDS, RARITIES, PACK_COST, PITY, DECAY, EVENTS, EVENT_CARDS, MISSIONS, eventStatus } from './data.js';
 
 const KEY = 'pocaland-v1';
 
@@ -12,7 +12,7 @@ export function today() {
 export function initialState() {
   return {
     owned: {}, points: PACK_COST, dust: 0, pity: { v: 0, l: 0 },
-    plays: { date: today() }, onboarded: false, bias: null, biasKey: null, biases: {}
+    plays: { date: today() }, onboarded: false, bias: null, biasKey: null, biases: {}, events: {}
   };
 }
 
@@ -66,7 +66,7 @@ export function openPack(s, gid) {
     pity: { v: rr >= 2 ? 0 : s.pity.v + 1, l: rr === 3 ? 0 : s.pity.l + 1 },
     owned: { ...s.owned, [card.id]: (s.owned[card.id] || 0) + 1 }
   };
-  return { state, card, dup, gain };
+  return { state: track(state, 'packs'), card, dup, gain };
 }
 
 export function craft(s, card) {
@@ -91,3 +91,58 @@ export const shuffle = (a) => {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 };
+
+// ---------- Events ----------
+export function activeEvents() {
+  return EVENTS.filter((ev) => eventStatus(ev).state === 'active');
+}
+
+function evState(s, id) {
+  const e = (s.events && s.events[id]) || { tokens: 0, counts: {}, claimed: {}, daily: { date: today(), counts: {}, claimed: {} } };
+  return e.daily.date === today() ? e : { ...e, daily: { date: today(), counts: {}, claimed: {} } };
+}
+export function eventState(s, id) { return evState(s, id); }
+
+// Counts an action toward the missions of every running event.
+// mode 'max' keeps the best value (e.g. longest streak) instead of adding.
+export function track(s, key, amount = 1, mode = 'add') {
+  const evs = activeEvents();
+  if (!evs.length) return s;
+  const events = { ...(s.events || {}) };
+  evs.forEach((ev) => {
+    const e = evState(s, ev.id);
+    const bump = (counts) => ({ ...counts, [key]: mode === 'max' ? Math.max(counts[key] || 0, amount) : (counts[key] || 0) + amount });
+    events[ev.id] = { ...e, counts: bump(e.counts), daily: { ...e.daily, counts: bump(e.daily.counts) } };
+  });
+  return { ...s, events };
+}
+
+export function missionProgress(s, evId, m) {
+  const e = evState(s, evId);
+  const counts = m.daily ? e.daily.counts : e.counts;
+  const claimed = m.daily ? e.daily.claimed : e.claimed;
+  return { value: Math.min(counts[m.key] || 0, m.goal), done: (counts[m.key] || 0) >= m.goal, claimed: !!claimed[m.id] };
+}
+
+export function claimMission(s, evId, missionId) {
+  const m = MISSIONS.find((x) => x.id === missionId);
+  const pr = missionProgress(s, evId, m);
+  if (!pr.done || pr.claimed) return s;
+  const e = evState(s, evId);
+  const ne = m.daily
+    ? { ...e, tokens: e.tokens + m.reward, daily: { ...e.daily, claimed: { ...e.daily.claimed, [m.id]: true } } }
+    : { ...e, tokens: e.tokens + m.reward, claimed: { ...e.claimed, [m.id]: true } };
+  return { ...s, events: { ...(s.events || {}), [evId]: ne } };
+}
+
+export function openEventPack(s, evId, gid) {
+  const ev = EVENTS.find((x) => x.id === evId);
+  const e = evState(s, evId);
+  if (e.tokens < ev.packCost) return null;
+  const pool = EVENT_CARDS[evId].filter((c) => !gid || c.gid === gid);
+  const card = pool[Math.floor(Math.random() * pool.length)];
+  const dup = !!s.owned[card.id], gain = dup ? RARITIES[2].dust : 0;
+  let state = { ...s, dust: s.dust + gain, owned: { ...s.owned, [card.id]: (s.owned[card.id] || 0) + 1 }, events: { ...(s.events || {}), [evId]: { ...e, tokens: e.tokens - ev.packCost } } };
+  state = track(state, 'eventPacks');
+  return { state, card, dup, gain };
+}

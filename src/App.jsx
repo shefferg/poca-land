@@ -8,11 +8,15 @@ import { Listen } from './components/Listen.jsx';
 import { Onboarding } from './components/Onboarding.jsx';
 import { Help } from './components/Help.jsx';
 import { Games } from './games/Games.jsx';
+import { Events } from './components/Events.jsx';
+import { PackPreview } from './components/PackPreview.jsx';
+import { CARDS, RARITIES, EVENT_CARDS, PACK_COST } from './data.js';
 
 const TABS = [
   { id: 'album', label: 'אלבום', title: 'האלבום שלי', icon: Icon.album },
   { id: 'games', label: 'משחקים', title: 'משחקים', icon: Icon.games },
   { id: 'packs', label: 'חבילות', title: 'חבילות קלפים', icon: Icon.packs },
+  { id: 'events', label: 'אירועים', title: 'אירועים', icon: Icon.event },
   { id: 'listen', label: 'האזנה', title: 'שירים וקליפים', icon: Icon.listen }
 ];
 
@@ -23,9 +27,12 @@ export default function App() {
   const [tab, setTab] = useState('album');
   const [modal, setModal] = useState(null); // { card, badge }
   const [help, setHelp] = useState(false);
+  const [preview, setPreview] = useState(null); // pack preview props
 
   useEffect(() => { store.save(game); }, [game]);
-  useEffect(() => { store.requestPersistentStorage(); }, []);
+  useEffect(() => { store.requestPersistentStorage(); setGame(store.track(ref.current, 'visit')); }, [setGame]);
+  const track = useCallback((key, amount, mode) => setGame(store.track(ref.current, key, amount, mode)), [setGame]);
+  const hasEvent = store.activeEvents().length > 0;
 
   const mult = useCallback((g) => store.multiplier(ref.current, g), []);
   const award = useCallback((g, raw) => { const r = store.award(ref.current, g, raw); setGame(r.state); return r; }, [setGame]);
@@ -33,7 +40,7 @@ export default function App() {
   const openPack = (gid) => {
     const r = store.openPack(ref.current, gid);
     if (!r) return;
-    setGame(r.state);
+    setGame(r.state); setPreview(null);
     setModal({ card: r.card, badge: r.dup ? { text: `קלף כפול · +${r.gain} אבקת כוכבים`, color: 'var(--cyan)' } : { text: 'קלף חדש!', color: 'var(--gold)' } });
   };
   const craft = (card) => {
@@ -46,13 +53,38 @@ export default function App() {
     setModal({ card: r.card, badge: { text: 'הביאס האולטימטיבי שלך · הקלף הראשון באוסף!', color: 'var(--pink2)' } });
   };
 
+  const previewPack = (gid, name, color) => {
+    const pool = CARDS.filter((c) => !gid || c.gid === gid);
+    setPreview({
+      kind: 'pack', gid, title: name, color, priceLabel: `${PACK_COST} נק׳`,
+      sections: RARITIES.map((r, i) => ({ label: r.label, color: r.color, odds: `${r.weight}%`, cards: pool.filter((c) => c.r === i) }))
+    });
+  };
+  const previewEventPack = (ev, gid, name) => {
+    setPreview({
+      kind: 'event', ev, gid, title: `חבילת ${ev.short} · ${name}`, color: ev.color, priceLabel: `${ev.packCost} ${ev.token}`,
+      sections: [{ label: `קלפי ${ev.short}`, color: ev.color, odds: 'קלף אחד', cards: EVENT_CARDS[ev.id].filter((c) => !gid || c.gid === gid) }]
+    });
+  };
+  const buyPreview = () => {
+    if (preview.kind === 'pack') return openPack(preview.gid);
+    const r = store.openEventPack(ref.current, preview.ev.id, preview.gid);
+    if (!r) return;
+    setGame(r.state); setPreview(null);
+    setModal({ card: r.card, badge: r.dup ? { text: `קלף כפול · +${r.gain} אבקת כוכבים`, color: 'var(--cyan)' } : { text: `קלף ${preview.ev.short} חדש!`, color: preview.ev.color } });
+  };
+  const previewCanBuy = preview && (preview.kind === 'pack' ? game.points >= PACK_COST : store.eventState(game, preview.ev.id).tokens >= preview.ev.packCost);
+  const previewMissing = preview && (preview.kind === 'pack'
+    ? `חסרות לך ${PACK_COST - game.points} נקודות — שחק/י במשחקים כדי לצבור.`
+    : `חסרים לך ${preview.ev.packCost - store.eventState(game, preview.ev.id).tokens} ${preview.ev.token} — השלימ/י משימות באירוע.`);
+
   const cur = TABS.find((t) => t.id === tab);
   const nav = (cls) => (
     <nav className={cls} aria-label="ניווט ראשי">
       {cls === 'sidenav' && <div className="logo">POCA<span style={{ color: 'var(--pink)' }}>·</span>LAND</div>}
       {TABS.map((t) => (
         <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); window.scrollTo(0, 0); }}>
-          <t.icon /><span>{t.label}</span>
+          <span style={{ position: 'relative', display: 'inline-flex' }}><t.icon />{t.id === 'events' && hasEvent && <span className="badge-dot" style={{ position: 'absolute', top: -2, insetInlineEnd: -4 }} />}</span><span>{t.label}</span>
         </button>
       ))}
     </nav>
@@ -74,12 +106,14 @@ export default function App() {
           </div>
         </header>
         {tab === 'album' && <Album game={game} onOpen={(card) => setModal({ card })} onToggleBias={(k) => setGame(store.toggleBias(ref.current, k))} />}
-        {tab === 'games' && <Games game={game} mult={mult} award={award} />}
-        {tab === 'packs' && <Packs game={game} onOpenPack={openPack} />}
+        {tab === 'games' && <Games game={game} mult={mult} award={award} track={track} />}
+        {tab === 'packs' && <Packs game={game} onPreview={previewPack} />}
+        {tab === 'events' && <Events game={game} onClaim={(ev, m) => setGame(store.claimMission(ref.current, ev, m))} onPreviewEventPack={previewEventPack} onOpenCard={(card) => setModal({ card })} />}
         {tab === 'listen' && <Listen />}
       </main>
       {nav('bottomnav')}
       {modal && <CardModal key={modal.card.id + (modal.badge?.text || '')} card={modal.card} badge={modal.badge} game={game} onClose={() => setModal(null)} onCraft={craft} />}
+      {preview && <PackPreview {...preview} owned={game.owned} canBuy={previewCanBuy} missing={previewMissing} onBuy={buyPreview} onClose={() => setPreview(null)} />}
       {help && <Help onClose={() => setHelp(false)} />}
       {!game.onboarded && <Onboarding onChoose={chooseBias} />}
     </div>

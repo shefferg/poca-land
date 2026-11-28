@@ -1,7 +1,7 @@
 import { GROUPS, CARDS, PACK_COST, PITY } from '../data.js';
 import { Icon } from './Icons.jsx';
 
-export function Packs({ game, onOpenPack }) {
+export function Packs({ game, onPreview }) {
   const can = game.points >= PACK_COST;
   const bars = [
     { label: 'נדיר מאוד ומעלה מובטח', n: game.pity.v, max: PITY.veryRare, color: 'var(--violet)' },
@@ -27,10 +27,11 @@ export function Packs({ game, onOpenPack }) {
       {!can && <div className="warn">חסרות לך {PACK_COST - game.points} נקודות לחבילה — שחק/י במשחקים כדי לצבור.</div>}
       <div className="packs">
         {packs.map((p) => (
-          <button key={p.name} className="pack" disabled={!can} onClick={() => onOpenPack(p.id)} aria-label={`פתח ${p.name} · ${PACK_COST} נקודות`}>
+          <button key={p.name} className="pack" onClick={() => onPreview(p.id, p.name, p.dot)} aria-label={`${p.name} · הצג קלפים אפשריים`}>
             <div className="art" style={{ borderColor: p.dot, background: p.dot + '22' }}><Icon.packs width="30" height="30" style={{ color: p.dot }} /></div>
             <b style={{ fontSize: 15 }}>{p.name}</b>
             <span className="note">{p.sub}</span>
+            <span className="note" style={{ color: 'var(--pink2)' }}>הצג קלפים ←</span>
           </button>
         ))}
       </div>

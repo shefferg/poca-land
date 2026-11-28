@@ -3,11 +3,11 @@ import { Memory } from './Memory.jsx';
 import { Trivia } from './Trivia.jsx';
 import { Who } from './Who.jsx';
 
-export function Games({ game, mult, award }) {
+export function Games({ game, mult, award, track }) {
   const [active, setActive] = useState(null); // { id, level? }
   const pct = (k) => Math.round(mult(k) * 100);
   const color = (k) => { const p = pct(k); return p >= 80 ? 'var(--green)' : p >= 50 ? 'var(--gold)' : 'var(--pink2)'; };
-  const props = { game, mult, award, onExit: () => setActive(null) };
+  const props = { game, mult, award, track, onExit: () => setActive(null) };
 
   if (active?.id === 'memory') return <Memory key={active.n} level={active.level} {...props} onAgain={() => setActive({ ...active, n: (active.n || 0) + 1 })} />;
   if (active?.id === 'trivia') return <Trivia key={active.n} {...props} onAgain={() => setActive({ ...active, n: (active.n || 0) + 1 })} />;

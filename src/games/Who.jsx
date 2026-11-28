@@ -12,7 +12,7 @@ function makeRound(prev) {
   return { ...q, opts: shuffle(others.concat(GROUPS.find((g) => g.id === q.gid))) };
 }
 
-export function Who({ mult, award, onExit, onAgain }) {
+export function Who({ mult, award, track, onExit, onAgain }) {
   const [q, setQ] = useState(() => makeRound(null));
   const [round, setRound] = useState(1);
   const [picked, setPicked] = useState(null);
@@ -28,7 +28,7 @@ export function Who({ mult, award, onExit, onAgain }) {
     const ns = { lives: st.lives - (ok ? 0 : 1), score: st.score + gain, streak, best: Math.max(st.best, streak), correct: st.correct + (ok ? 1 : 0), gain, ok };
     setSt(ns); setPicked(gid);
     next.current = setTimeout(() => {
-      if (ns.lives <= 0 || round >= ROUNDS) setRes({ ...award('who', ns.score), ...ns });
+      if (ns.lives <= 0 || round >= ROUNDS) { setRes({ ...award('who', ns.score), ...ns }); track('whoStreak', ns.best, 'max'); track('games'); }
       else { setQ(makeRound(q)); setRound(round + 1); setPicked(null); }
     }, 1100);
   };

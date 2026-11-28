@@ -19,7 +19,7 @@ function pickQuestions() {
   return picks.map((q) => ({ q, order: shuffle([0, 1, 2, 3]) }));
 }
 
-export function Trivia({ mult, award, onExit, onAgain }) {
+export function Trivia({ mult, award, track, onExit, onAgain }) {
   const [qs] = useState(pickQuestions);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState(null);
@@ -44,7 +44,7 @@ export function Trivia({ mult, award, onExit, onAgain }) {
     const ns = { score: st.score + gain, streak, best: Math.max(st.best, streak), correct: st.correct + (ok ? 1 : 0), gain, ok };
     setSt(ns); setPicked(slot);
     next.current = setTimeout(() => {
-      if (i >= qs.length - 1) setRes({ ...award('trivia', ns.score), ...ns });
+      if (i >= qs.length - 1) { setRes({ ...award('trivia', ns.score), ...ns }); track('triviaCorrect', ns.correct); track('games'); }
       else { setI(i + 1); setPicked(null); setTime(TIME); }
     }, 1300);
   }

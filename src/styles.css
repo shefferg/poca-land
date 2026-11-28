@@ -160,3 +160,27 @@ h1, h2, h3, p { margin: 0; }
 .drawer section p + p { margin-top: 6px; }
 .opt, .chip, .m, .lbl { unicode-bidi: plaintext; }
 .onb .cta:disabled { opacity: 1; background: #2C2640; color: var(--muted); box-shadow: none; }
+
+/* Pack preview sheet */
+.sheet-bg { position: fixed; inset: 0; z-index: 45; background: rgba(8,6,14,.75); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 900px; max-height: 92dvh; background: #15121F; border: 1px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; }
+@media (min-width: 700px) { .sheet-bg { align-items: center; padding: 24px; } .sheet { border-radius: 22px; border-bottom: 1px solid var(--line); max-height: 88dvh; } }
+.sheet-head { padding: 18px 20px 12px; border-bottom: 1px solid var(--line); }
+.sheet-body { padding: 8px 20px 16px; overflow-y: auto; flex: 1; }
+.sheet-foot { padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.pack-art-sm { width: 36px; height: 48px; border-radius: 8px; border: 2px solid; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.grid-sm { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+@media (min-width: 700px) { .grid-sm { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; } }
+div.cell:hover { transform: none; }
+.mini .evtag { position: absolute; top: 5px; inset-inline-start: 5px; font-size: 8px; font-weight: 800; color: #fff; padding: 2px 5px; border-radius: 6px; z-index: 1; }
+
+/* Events */
+.ev-banner { border-radius: 20px; padding: 22px; border: 2px solid; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; position: relative; overflow: hidden; }
+.ev-banner h2 { font-size: clamp(24px, 4vw, 34px); font-weight: 800; }
+.ev-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.missions { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.mission { padding: 14px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.mission .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; font-size: 14px; }
+.mission .rw { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.h2 { font-size: 18px; font-weight: 800; margin: 22px 0 12px; }
+.badge-dot { width: 8px; height: 8px; border-radius: 50%; background: #FF4D5E; display: inline-block; }
