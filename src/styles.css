@@ -819,3 +819,7 @@ div.cell:hover { transform: none; }
 .cr-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
 .cr-take { padding: 12px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
 .admin-audio { width: 100%; height: 34px; margin-top: 4px; }
+/* lines mixing Hebrew and English: always aligned to the right, like the rest of the site */
+.bidi { text-align: right; }
+.sm-karaoke div { text-align: center; }
+.sm-meta input { text-align: right; }

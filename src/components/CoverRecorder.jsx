@@ -95,7 +95,7 @@ export function CoverRecorder({ onBack, onUpload }) {
             <div className="cr-video" ref={box} />
             {state === 'rec' && <div className="cr-recbar"><span className="sm-recdot">● REC</span><MicWave analyser={an} /></div>}
           </div>
-          {info.title && <div className="cr-info" dir="auto"><b>{info.title}</b>{info.artist && <small> · {info.artist}</small>}</div>}
+          {info.title && <div className="cr-info bidi" dir="rtl"><b>{info.title}</b>{info.artist && <small> · {info.artist}</small>}</div>}
           <div className="cr-actions">
             {state === 'rec' || state === 'starting'
               ? <button className="btn pink" onClick={stop}>⏹ סיימתי</button>

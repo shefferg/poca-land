@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { SONGS, fetchRatings, rateSong, myVotes } from '../songs.js';
+import { SONGS, fetchRatings, rateSong, myVotes, bidi } from '../songs.js';
 import { loadYT } from '../yt.js';
 import { SongMaker } from '../games/SongMaker.jsx';
 import { CoverRecorder } from './CoverRecorder.jsx';
@@ -89,8 +89,8 @@ export function Songs({ mult, award, track }) {
             {sort === 'top' && ratings[s.id]?.n > 0 && i < 3 && <span className="song-medal">{['🥇', '🥈', '🥉'][i]}</span>}
             {s.cover ? <img className="song-cover" src={s.cover} alt="" loading="lazy" /> : <div className="song-cover empty">♪</div>}
             <div className="song-body">
-              <b dir="auto">{s.title}</b>
-              <small dir="auto">{s.yt ? `🎤 קאבר${s.artist ? ` · ${s.artist}` : ''}` : s.artist}{s.by ? ` · מאת ${s.by}` : ''}</small>
+              <b dir={bidi(s.title)} className="bidi">{s.title}</b>
+              <small dir="rtl" className="bidi">{s.yt ? `🎤 קאבר${s.artist ? ` · ${s.artist}` : ''}` : s.artist}{s.by ? ` · מאת ${s.by}` : ''}</small>
               {s.yt ? <CoverPlayer song={s} /> : <audio controls preload="none" src={s.audio} />}
               <Stars value={ratings[s.id]} mine={mine[s.id]} busy={busy === s.id} onRate={(n) => rate(s.id, n)} />
             </div>

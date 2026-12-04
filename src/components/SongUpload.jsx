@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { UPLOAD_URL } from '../config.js';
-import { drawCover, blobToB64, audioExt } from '../songs.js';
+import { drawCover, blobToB64, audioExt, bidi } from '../songs.js';
 
 // Send a song to the site (it appears after the site owner approves it). Comes prefilled from the
 // Song Studio or the cover recorder, or the user picks an audio file of their own.
@@ -63,9 +63,9 @@ export function SongUpload({ init = {}, onClose }) {
             <div className="site-up-row">
               {preview ? <img className="su-cover" src={preview} alt="" /> : <div className="su-cover empty" style={{ background: `linear-gradient(135deg, ${init.c1 || '#FF5C9E'}, ${init.c2 || '#7B2FF7'})` }}>♪</div>}
               <div className="site-up-fields">
-                <input dir="auto" placeholder="שם השיר" value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} />
-                <input dir="auto" placeholder={isCover ? 'של מי השיר המקורי' : 'שם הלהקה / הזמר/ת'} value={artist} maxLength={30} onChange={(e) => setArtist(e.target.value)} />
-                <input dir="auto" placeholder="השם שלך (לא חובה)" value={by} maxLength={30} onChange={(e) => setBy(e.target.value)} />
+                <input dir={title ? bidi(title) : 'rtl'} className="bidi" placeholder="שם השיר" value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} />
+                <input dir={artist ? bidi(artist) : 'rtl'} className="bidi" placeholder={isCover ? 'של מי השיר המקורי' : 'שם הלהקה / הזמר/ת'} value={artist} maxLength={30} onChange={(e) => setArtist(e.target.value)} />
+                <input dir={by ? bidi(by) : 'rtl'} className="bidi" placeholder="השם שלך (לא חובה)" value={by} maxLength={30} onChange={(e) => setBy(e.target.value)} />
                 <label className="su-field small">תמונה לשיר (לא חובה)<input type="file" accept="image/*" onChange={(e) => setImg(e.target.files[0] || null)} /></label>
                 <input className="hp" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} aria-hidden="true" />
               </div>

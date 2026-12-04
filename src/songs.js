@@ -54,3 +54,6 @@ export const audioExt = (type, name = '') => {
   const t = `${type} ${name}`.toLowerCase();
   return /mpeg|mp3/.test(t) ? 'mp3' : /mp4|m4a|aac/.test(t) ? 'm4a' : /ogg|opus/.test(t) ? 'ogg' : /wav/.test(t) ? 'wav' : /webm/.test(t) ? 'webm' : null;
 };
+
+// Text direction for a line: any Hebrew → right-to-left; only Latin → left-to-right (still aligned right, like the site)
+export const bidi = (t) => (/[\u0590-\u05FF]/.test(t || '') ? 'rtl' : /[A-Za-z]/.test(t || '') ? 'ltr' : 'rtl');

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MicWave } from '../components/MicWave.jsx';
-import { drawCover } from '../songs.js';
+import { drawCover, bidi } from '../songs.js';
 
 // K-pop Song Studio: pick a concept, tap beats and a melody on a grid (the melody uses a pentatonic scale, so every
 // note sounds good), write lyrics (or let the studio write them), design a cover, play the whole song with karaoke,
@@ -272,8 +272,8 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
       <div className="sm-top">
         <Cover song={song} />
         <div className="sm-meta">
-          <label>שם השיר<span className="sm-row"><input value={song.title} maxLength={24} onChange={(e) => set({ title: e.target.value })} /><button className="sm-dice" onClick={() => set({ title: randomTitle() })} aria-label="שם אחר">🎲</button></span></label>
-          <label>שם הלהקה שלך<span className="sm-row"><input value={song.artist} maxLength={20} onChange={(e) => set({ artist: e.target.value })} /><button className="sm-dice" onClick={() => set({ artist: randomGroup() })} aria-label="שם אחר">🎲</button></span></label>
+          <label>שם השיר<span className="sm-row"><input dir={bidi(song.title)} value={song.title} maxLength={24} onChange={(e) => set({ title: e.target.value })} /><button className="sm-dice" onClick={() => set({ title: randomTitle() })} aria-label="שם אחר">🎲</button></span></label>
+          <label>שם הלהקה שלך<span className="sm-row"><input dir={bidi(song.artist)} value={song.artist} maxLength={20} onChange={(e) => set({ artist: e.target.value })} /><button className="sm-dice" onClick={() => set({ artist: randomGroup() })} aria-label="שם אחר">🎲</button></span></label>
         </div>
       </div>
 
@@ -296,7 +296,7 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
       {info && (
         <div className={`sm-karaoke ${play === 'rec' ? 'rec' : ''}`}>
           <small>{info.label}{play === 'rec' ? <span className="sm-recdot"> ● REC</span> : ''}</small>
-          <div dir="auto">{lyricNow || '♪ ♪ ♪'}</div>
+          <div dir={bidi(lyricNow)}>{lyricNow || '♪ ♪ ♪'}</div>
           {play === 'rec' && (analyser.current
             ? <MicWave analyser={analyser} />
             : <div className="sm-wave none">מקליטים את הביט (בלי מיקרופון)</div>)}
@@ -340,14 +340,14 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
       <div className="sm-lyrics">
         <div className="sm-lyr-head"><h3>✍️ מילים</h3><button className="btn ghost" onClick={() => set({ lyrics: writeLyrics(song.concept) })}>✨ כתיבה אוטומטית</button></div>
         <div className="sm-prompt">
-          <input dir="auto" value={topic} maxLength={30} placeholder="על מה השיר? למשל: החתול שלי, קיץ בים, החברה הכי טובה" onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && topic.trim()) set({ lyrics: writeAbout(song.concept, topic), title: titleAbout(topic) }); }} />
+          <input dir="rtl" className="bidi" value={topic} maxLength={30} placeholder="על מה השיר? למשל: החתול שלי, קיץ בים, החברה הכי טובה" onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && topic.trim()) set({ lyrics: writeAbout(song.concept, topic), title: titleAbout(topic) }); }} />
           <button className="btn pink" disabled={!topic.trim()} onClick={() => set({ lyrics: writeAbout(song.concept, topic), title: titleAbout(topic) })}>🪄 כתבו לי שיר על זה</button>
         </div>
         {['verse', 'chorus'].map((part) => (
           <div key={part} className="sm-lyr-part">
             <b>{part === 'verse' ? '🎵 בית' : '🔥 פזמון (Killing Part)'}</b>
             {song.lyrics[part].map((line, i) => (
-              <input key={i} dir="auto" value={line} maxLength={60} onChange={(e) => set({ lyrics: { ...song.lyrics, [part]: song.lyrics[part].map((l, k) => (k === i ? e.target.value : l)) } })} />
+              <input key={i} dir={bidi(line)} className="bidi" value={line} maxLength={60} onChange={(e) => set({ lyrics: { ...song.lyrics, [part]: song.lyrics[part].map((l, k) => (k === i ? e.target.value : l)) } })} />
             ))}
           </div>
         ))}
@@ -379,7 +379,7 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
           <div className="sm-mine-list">
             {mine.map((s) => (
               <div key={s.id} className={`sm-mine-item ${s.id === song.id ? 'cur' : ''}`}>
-                <button className="sm-open" onClick={() => { stop(); setTake(null); setSong(s); setMsg(''); }}><Cover song={s} size={64} /><span><b dir="auto">{s.title}</b><small dir="auto">{s.artist}</small></span></button>
+                <button className="sm-open" onClick={() => { stop(); setTake(null); setSong(s); setMsg(''); }}><Cover song={s} size={64} /><span><b dir={bidi(s.title)} className="bidi">{s.title}</b><small dir={bidi(s.artist)} className="bidi">{s.artist}</small></span></button>
                 <button className="sm-del" onClick={() => remove(s.id)} aria-label="מחיקת השיר">✕</button>
               </div>
             ))}
