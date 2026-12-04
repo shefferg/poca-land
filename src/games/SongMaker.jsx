@@ -42,7 +42,7 @@ function makePattern(concept, chorus) {
 }
 const newSong = (concept = 'cute') => ({
   id: Date.now(), title: randomTitle(), artist: randomGroup(), concept, bpm: CONCEPTS[concept].bpm, lead: CONCEPTS[concept].lead, chords: true,
-  verse: makePattern(concept, false), chorus: makePattern(concept, true), lyrics: writeLyrics(concept)
+  verse: makePattern(concept, false), chorus: makePattern(concept, true), lyrics: writeLyrics(concept), lang: 'mix', singer: 'me'
 });
 
 // ---- words ----
@@ -65,20 +65,78 @@ const HOOKS = {
   dreamy: ['Fly me to the moon tonight', 'Dream, dream, אל תעיר אותי', 'Starlight, starlight, שיר לי', 'Byeol-i, byeol-i, ooh'],
   hiphop: ['Hands up! Hands up!', 'We go, we go, we go!', 'Bling bling, זה הכל שלנו', 'Hey, ho, let\'s go!']
 };
+// Same feelings, all in Hebrew / all in English (the lists above mix Hebrew, English and Korean like real K-pop)
+const VERSE_HE = {
+  cute: ['הלב שלי עושה בום בום בום', 'כל פעם שאתה מחייך אליי', 'כמו מרשמלו ורוד בשמיים', 'רק אותך אני רואה', 'מסתובבת בחדר ושרה לבד', 'כתבתי את השם שלך על החלון', 'נוצץ, נוצץ, כמו כוכב קטן', 'מהר, מהר, בוא אליי כבר'],
+  crush: ['אני לא מחכה לאף אחד', 'נכנסת לחדר, כולם שותקים', 'אל תעצור, אני כבר בדרך', 'השעון מתקתק, הלב חזק', 'ראיתי את הסוף ולא פחדתי', 'הכתר שלי עשוי מכוכבים', 'תסתכל טוב, זאת אני', 'חזקה מדי, חזקה מדי'],
+  summer: ['השמש מנשקת את הגלים', 'קרח בכוס וחול על הרגליים', 'נוסעים לים עם החלונות פתוחים', 'שלום לך קיץ, איפה היית', 'ריח של אבטיח וקרם הגנה', 'רוקדים ברחוב עד השקיעה', 'הרוח מעיפה לי את השיער', 'יום כחול, לב כחול'],
+  dreamy: ['בין העננים אני שומעת אותך', 'הירח מדליק לי את הדרך', 'עוצמת עיניים וחולמת', 'כוכבים נופלים בשקט', 'לילה רך כמו שמיכה', 'אני ואתה בגלקסיה אחרת', 'מסתובבים לאט בשקט', 'הזמן עוצר כשאתה פה'],
+  hiphop: ['מהשכונה עד הבמה', 'עובדת קשה כל לילה', 'הכל נוצץ פה, הכל שלנו', 'אף אחד לא יעצור את הקצב', 'קדימה, הקהל צועק', 'מרימים ידיים למעלה', 'הביט חזק, הלב חזק יותר', 'יאללה, אנחנו בדרך']
+};
+const HOOKS_HE = {
+  cute: ['הלב שלי עושה בום!', 'אתה שלי, רק שלי', 'קופץ, קופץ, הלב קופץ', 'בום, בום, אהבה!'],
+  crush: ['תורידו את הראש, זה התור שלי', 'היי! אני המלכה פה', 'אדום, ירוק — קדימה!', 'בוערת, בוערת, אש!'],
+  summer: ['קיץ, קיץ, לה לה לה', 'רוקדים עד הבוקר, או יה!', 'ספלאש! קפיצה לים', 'שמש, שמש, אתה השמש'],
+  dreamy: ['תעיף אותי לירח הלילה', 'חלום, חלום, אל תעיר אותי', 'אור של כוכבים, שיר לי', 'אוו, אוו, כוכבים'],
+  hiphop: ['ידיים למעלה! ידיים למעלה!', 'יוצאים, יוצאים, יוצאים!', 'הכל נוצץ, הכל שלנו', 'היי, הו, קדימה!']
+};
+const VERSE_EN = {
+  cute: ['My heart goes boom boom boom', 'Every time you smile at me', 'Like a pink marshmallow sky', 'You\'re the only one I see', 'Spinning in my room alone', 'I wrote your name on the window', 'Twinkle, twinkle, little star', 'Hurry, hurry, come to me'],
+  crush: ['I don\'t wait for anyone', 'I walk in, the room goes quiet', 'Don\'t stop, I\'m on my way', 'The clock is ticking, my heart is strong', 'I saw the end and wasn\'t scared', 'My crown is made of stars', 'Take a good look, it\'s me', 'Too strong, too strong for you'],
+  summer: ['The sun is kissing every wave', 'Ice in my cup and sand on my feet', 'Driving to the beach, windows down', 'Hello summer, where have you been', 'Watermelon and sunscreen', 'Dancing in the street till sunset', 'The wind is in my hair', 'Blue day, blue heart'],
+  dreamy: ['Up in the clouds I hear you', 'The moon lights up my way', 'I close my eyes and dream', 'Falling stars all around', 'A night as soft as a blanket', 'You and me in another galaxy', 'Slowly spinning in the quiet', 'Time stops when you\'re here'],
+  hiphop: ['From the block up to the stage', 'Working hard every night', 'Bling bling, everything shines', 'Nobody stops this beat', 'Let\'s go, the crowd is loud', 'Hands up in the air', 'The beat is strong, my heart is stronger', 'Fighting! We\'re on our way']
+};
+const HOOKS_EN = {
+  cute: ['Oh my, oh my, my heart goes boom!', 'You are mine, all mine', 'Pop pop, my heart goes pop', 'Love bomb, love bomb, boom!'],
+  crush: ['Bow down, it\'s my time', 'Hey! I\'m the queen', 'Red light, green light — go!', 'Boom, boom, I\'m on fire'],
+  summer: ['Summer, summer, la la la', 'Dance until the morning, oh yeah!', 'Splash! Jump into the sea', 'Sunshine, sunshine, you\'re my sun'],
+  dreamy: ['Fly me to the moon tonight', 'Dream, dream, don\'t wake me up', 'Starlight, starlight, sing to me', 'Ooh, ooh, shooting stars'],
+  hiphop: ['Hands up! Hands up!', 'We go, we go, we go!', 'Bling bling, it\'s all ours', 'Hey, ho, let\'s go!']
+};
+const BANK = { mix: [VERSE, HOOKS], he: [VERSE_HE, HOOKS_HE], en: [VERSE_EN, HOOKS_EN] };
 // Lyrics about what the song is about (the "prompt"): K-pop style lines built around the topic
-const TOPIC_VERSE = ['בכל בוקר — {T} בראש שלי', '{T}, {T}, אין עוד כמו זה', 'כל הלילה שירים על {T}', 'עם {T} הכל נוצץ ✨', 'המחברת שלי מלאה ב{T}', 'הלב עושה בום בגלל {T}', 'גם בגשם, גם בשמש — {T}', '{T} זה הסיפור שלי', 'סוגרים עיניים ורואים {T}', 'Neomu joha — {T}!', 'כל העולם צריך לשמוע על {T}', 'מסתובבים ושרים על {T}'];
-const TOPIC_HOOK = ['Oh {T}, oh {T}!', '{T}, saranghae! 💖', 'כולם שרים: {T}!', '{T} — bling bling bling', 'Hey! {T}! Hey!', 'La la la, {T}!', '{T}, you\'re my star ⭐', 'Boom boom, {T}!'];
-export function writeAbout(concept, topic) {
+const TOPIC = {
+  mix: [['בכל בוקר — {T} בראש שלי', '{T}, {T}, אין עוד כמו זה', 'כל הלילה שירים על {T}', 'עם {T} הכל נוצץ ✨', 'המחברת שלי מלאה ב{T}', 'הלב עושה בום בגלל {T}', 'גם בגשם, גם בשמש — {T}', '{T} זה הסיפור שלי', 'סוגרים עיניים ורואים {T}', 'Neomu joha — {T}!', 'כל העולם צריך לשמוע על {T}', 'מסתובבים ושרים על {T}'],
+    ['Oh {T}, oh {T}!', '{T}, saranghae! 💖', 'כולם שרים: {T}!', '{T} — bling bling bling', 'Hey! {T}! Hey!', 'La la la, {T}!', '{T}, you\'re my star ⭐', 'Boom boom, {T}!']],
+  he: [['בכל בוקר — {T} בראש שלי', '{T}, {T}, אין עוד כמו זה', 'כל הלילה שירים על {T}', 'עם {T} הכל נוצץ', 'המחברת שלי מלאה ב{T}', 'הלב עושה בום בגלל {T}', 'גם בגשם, גם בשמש — {T}', '{T} זה הסיפור שלי', 'סוגרים עיניים ורואים {T}', 'כל העולם צריך לשמוע על {T}', 'מסתובבים ושרים על {T}'],
+    ['הו {T}, הו {T}!', '{T}, אני אוהבת אותך!', 'כולם שרים: {T}!', '{T} — נוצץ, נוצץ', 'היי! {T}! היי!', 'לה לה לה, {T}!', '{T}, אתה הכוכב שלי', 'בום בום, {T}!']],
+  en: [['Every morning — {T} on my mind', '{T}, {T}, nothing else like it', 'All night long I sing about {T}', 'With {T} everything shines', 'My notebook is full of {T}', 'My heart goes boom because of {T}', 'In the rain, in the sun — {T}', '{T} is my story', 'I close my eyes and see {T}', 'The whole world should hear about {T}', 'Spinning around, singing about {T}'],
+    ['Oh {T}, oh {T}!', '{T}, I love you!', 'Everybody sing: {T}!', '{T} — bling bling bling', 'Hey! {T}! Hey!', 'La la la, {T}!', '{T}, you\'re my star', 'Boom boom, {T}!']]
+};
+export function writeAbout(concept, topic, lang = 'mix') {
   const T = topic.trim().slice(0, 30), fill = (x) => x.replaceAll('{T}', T);
   const once = (x) => T.length <= 10 || x.split('{T}').length === 2; // long topics aren't repeated twice in one line
-  const tv = [...TOPIC_VERSE].filter(once).sort(() => Math.random() - 0.5).map(fill), cv = [...VERSE[concept]].sort(() => Math.random() - 0.5);
-  const hooks = [...TOPIC_HOOK].filter(once).sort(() => Math.random() - 0.5).map(fill);
+  const [TV, TH] = TOPIC[lang] || TOPIC.mix;
+  const tv = [...TV].filter(once).sort(() => Math.random() - 0.5).map(fill), cv = [...(BANK[lang] || BANK.mix)[0][concept]].sort(() => Math.random() - 0.5);
+  const hooks = [...TH].filter(once).sort(() => Math.random() - 0.5).map(fill);
   return { verse: [tv[0], cv[0], tv[1], tv[2]], chorus: [hooks[0], hooks[1], hooks[0], hooks[2]] };
 }
 const titleAbout = (topic) => { const T = topic.trim(); return T.length <= 14 ? rnd([T, `Oh ${T}`, `${T} ♡`, `${T}!`]) : T.slice(0, 24); };
-function writeLyrics(concept) {
-  const v = [...VERSE[concept]].sort(() => Math.random() - 0.5), h = rnd(HOOKS[concept]), h2 = rnd(HOOKS[concept].filter((x) => x !== h));
-  return { verse: v.slice(0, 4), chorus: [h, h2, h, `${h.split(/[,!]/)[0]}! 🎤`] };
+function writeLyrics(concept, lang = 'mix') {
+  const [V, H] = BANK[lang] || BANK.mix;
+  const v = [...V[concept]].sort(() => Math.random() - 0.5), h = rnd(H[concept]), h2 = rnd(H[concept].filter((x) => x !== h));
+  return { verse: v.slice(0, 4), chorus: [h, h2, h, `${h.split(/[,!—]/)[0].trim()}!${lang === 'mix' ? ' 🎤' : ''}`] };
+}
+
+// ---- the computer singer ----
+// The words are sung by the browser's speaking voice (pitched up, timed to each bar); an "ooh" voice made of sound
+// waves sings the melody notes with it. (Browsers don't let a page record the speaking voice — recordings get the "ooh".)
+const canSing = typeof window !== 'undefined' && 'speechSynthesis' in window;
+function voiceFor(line) {
+  const he = /[֐-׿]/.test(line), vs = window.speechSynthesis.getVoices();
+  const pick = (l) => vs.filter((v) => v.lang.toLowerCase().startsWith(l));
+  const list = he ? pick('he') : pick('en');
+  return { voice: list.find((v) => /female|zira|samantha|google/i.test(v.name)) || list[0] || null, lang: he ? 'he-IL' : 'en-US' };
+}
+function singLine(line, seconds, chorus) {
+  if (!canSing || !line) return;
+  const text = line.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(); if (!text) return;
+  const u = new SpeechSynthesisUtterance(text), { voice, lang } = voiceFor(text);
+  u.lang = lang; if (voice) u.voice = voice;
+  u.rate = Math.max(0.75, Math.min(1.7, (text.length / (seconds * 13)) * 1.1));
+  u.pitch = chorus ? 1.6 : 1.25; u.volume = 1;
+  window.speechSynthesis.speak(u);
 }
 
 // ---- sound ----
@@ -116,6 +174,13 @@ function makeEngine() {
       else if (kind === 'synth') { osc(t, f, 'square', 0.005, dur, 0.09, 2600); osc(t, f * 1.006, 'sawtooth', 0.005, dur, 0.07, 2600); }
       else if (kind === 'bell') { osc(t, f, 'sine', 0.002, 0.7, 0.25); osc(t, f * 2.76, 'sine', 0.002, 0.35, 0.08); osc(t, f * 5.4, 'sine', 0.002, 0.15, 0.03); }
       else if (kind === 'flute') { const o = osc(t, f, 'sine', 0.06, dur + 0.1, 0.22); const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5.5; lg.gain.value = f * 0.012; lfo.connect(lg).connect(o.frequency); lfo.start(t); lfo.stop(t + dur + 0.3); noise(t, 0.08, 'bandpass', f * 2, 0.03, 2); }
+      else if (kind === 'voice') {
+        const o = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f;
+        lfo.frequency.value = 5.2; lg.gain.value = f * 0.015; lfo.connect(lg).connect(o.frequency);
+        env(g, t, 0.05, 0.5, dur + 0.15);
+        [[700, 0.9], [1150, 0.5], [2600, 0.18]].forEach(([fq, gn]) => { const bp = ac.createBiquadFilter(), bg = ac.createGain(); bp.type = 'bandpass'; bp.frequency.value = fq; bp.Q.value = 9; bg.gain.value = gn; o.connect(bp).connect(bg).connect(g); });
+        g.connect(out); o.start(t); lfo.start(t); o.stop(t + dur + 0.3); lfo.stop(t + dur + 0.3);
+      }
       else { osc(t, f, 'triangle', 0.002, 0.6, 0.22); osc(t, f * 2, 'sine', 0.002, 0.3, 0.07); osc(t, f * 3, 'sine', 0.002, 0.12, 0.03); }
     },
     riser(t, dur) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(9000, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.02); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dur + 0.05); },
@@ -148,7 +213,7 @@ function playStep(E, song, mode, bar, step, t, spb16) {
   if (pat.snare[step]) E.snare(t);
   if (pat.hat[step]) E.hat(t, sec === 'chorus' && step % 4 === 2);
   if (pat.bass[step]) E.bass(t, midi(ch.root - 12), spb16 * 1.8);
-  if (pat.mel[step] >= 0) E.lead(t, midi(scaleNotes(song)[pat.mel[step]]), song.lead, spb16 * 1.8);
+  if (pat.mel[step] >= 0) { E.lead(t, midi(scaleNotes(song)[pat.mel[step]]), song.lead, spb16 * 1.8); if (song.singer === 'ai') E.lead(t, midi(scaleNotes(song)[pat.mel[step]]), 'voice', spb16 * 1.6); }
 }
 
 // ---- storage ----
@@ -190,10 +255,12 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
 
   const stop = () => {
     clearInterval(sched.current); sched.current = null; setPlay(null); setPos({ bar: 0, step: -1 });
+    if (canSing) window.speechSynthesis.cancel();
     if (recRef.current && recRef.current.state !== 'inactive') recRef.current.stop();
     micRef.current?.getTracks().forEach((t) => t.stop()); micRef.current = null; analyser.current = null;
   };
   useEffect(() => () => { stop(); E.current?.ac.close(); }, []); // eslint-disable-line
+  useEffect(() => { if (canSing) { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices(); } }, []); // voices load a moment later
 
   const start = async (mode) => {
     stop();
@@ -208,6 +275,10 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
       while (next < ac.currentTime + 0.12) {
         if (bar >= total) { const end = next; setTimeout(() => stop(), Math.max(0, (end - ac.currentTime) * 1000 + 1800)); clearInterval(sched.current); return; }
         playStep(E.current, s, mode === 'loop' ? sec : sm, mode === 'loop' ? bar % 4 : bar, step, next, spb16);
+        if (s.singer === 'ai' && step === 0) {
+          const part = mode === 'loop' ? sec : barInfo(bar)?.sec, k = mode === 'loop' ? bar % 4 : barInfo(bar)?.i;
+          if (part === 'verse' || part === 'chorus') { const line = s.lyrics[part][k % 4], when = next; setTimeout(() => singLine(line, spb16 * 16, part === 'chorus'), Math.max(0, (when - ac.currentTime) * 1000)); }
+        }
         const b = bar, st = step, when = next;
         setTimeout(() => setPos({ bar: b, step: st }), Math.max(0, (when - ac.currentTime) * 1000));
         next += spb16; step++; if (step === STEPS) { step = 0; bar++; }
@@ -289,6 +360,11 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
         ))}
       </div>
 
+      <div className="sm-step"><b>🎤 מי שר?</b></div>
+      <div className="sm-singer">
+        <button className={(song.singer || 'me') === 'me' ? 'on' : ''} onClick={() => set({ singer: 'me' })}><b>🙋</b>אני שר/ה<small>המילים מופיעות כמו קריוקי</small></button>
+        <button className={song.singer === 'ai' ? 'on' : ''} disabled={!canSing} onClick={() => set({ singer: 'ai' })}><b>🤖</b>התוכנה שרה<small>{canSing ? 'קול מחשב שר את המילים' : 'הדפדפן הזה לא תומך'}</small></button>
+      </div>
       <div className="sm-transport">
         {play ? <button className="btn pink" onClick={stop}>⏹ עצירה</button> : (
           <>
@@ -359,10 +435,16 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
       </div>
 
       <div className="sm-lyrics">
-        <div className="sm-lyr-head"><h3>✍️ מילים</h3><button className="btn ghost" onClick={() => set({ lyrics: writeLyrics(song.concept) })}>✨ כתיבה אוטומטית</button></div>
+        <div className="sm-lyr-head"><h3>✍️ מילים</h3><button className="btn ghost" onClick={() => set({ lyrics: writeLyrics(song.concept, song.lang) })}>✨ כתיבה אוטומטית</button></div>
+        <div className="sm-langs">
+          <span>שפת השיר:</span>
+          {[['he', 'עברית'], ['en', 'English'], ['mix', 'מיקס K-pop']].map(([k, l]) => (
+            <button key={k} className={(song.lang || 'mix') === k ? 'on' : ''} onClick={() => set({ lang: k, lyrics: topic.trim() ? writeAbout(song.concept, topic, k) : writeLyrics(song.concept, k) })}>{l}</button>
+          ))}
+        </div>
         <div className="sm-prompt">
-          <input dir="rtl" className="bidi" value={topic} maxLength={30} placeholder="על מה השיר? למשל: החתול שלי, קיץ בים, החברה הכי טובה" onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && topic.trim()) set({ lyrics: writeAbout(song.concept, topic), title: titleAbout(topic) }); }} />
-          <button className="btn pink" disabled={!topic.trim()} onClick={() => set({ lyrics: writeAbout(song.concept, topic), title: titleAbout(topic) })}>🪄 כתבו לי שיר על זה</button>
+          <input dir="rtl" className="bidi" value={topic} maxLength={30} placeholder="על מה השיר? למשל: החתול שלי, קיץ בים, החברה הכי טובה" onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && topic.trim()) set({ lyrics: writeAbout(song.concept, topic, song.lang || 'mix'), title: titleAbout(topic) }); }} />
+          <button className="btn pink" disabled={!topic.trim()} onClick={() => set({ lyrics: writeAbout(song.concept, topic, song.lang || 'mix'), title: titleAbout(topic) })}>🪄 כתבו לי שיר על זה</button>
         </div>
         {['verse', 'chorus'].map((part) => (
           <div key={part} className="sm-lyr-part">
