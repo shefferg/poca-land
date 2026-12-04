@@ -69,17 +69,16 @@ export function Songs({ mult, award, track }) {
   return (
     <div className="wrap songs">
       <div className="songs-hero">
-        <h2>🎤 השירים של המעריצים</h2>
-        <p>יוצרים שיר, שרים קאבר או מעלים שיר משלכם — וכולם נותנים כוכבים ⭐</p>
+        <p>יוצרים שיר, שרים קאבר או מעלים שיר משלכם, וכולם מדרגים בכוכבים.</p>
         <div className="songs-actions">
-          <button className="songs-act a1" onClick={() => setMode('studio')}><b>🎹</b><span>יצירת שיר</span><small>ביט, מנגינה ומילים</small></button>
-          <button className="songs-act a2" onClick={() => setMode('cover')}><b>🎙️</b><span>קאבר לשיר קיים</span><small>שרים על קליפ מיוטיוב</small></button>
-          <button className="songs-act a3" onClick={() => setUp({})}><b>📤</b><span>העלאת קובץ</span><small>שיר שיצרתם</small></button>
+          <button className="songs-act a1" onClick={() => setMode('studio')}><span>יצירת שיר</span><small>ביט, מנגינה ומילים</small></button>
+          <button className="songs-act a2" onClick={() => setMode('cover')}><span>קאבר לשיר קיים</span><small>שרים על קליפ מיוטיוב</small></button>
+          <button className="songs-act a3" onClick={() => setUp({})}><span>העלאת קובץ</span><small>שיר שיצרתם</small></button>
         </div>
       </div>
       <div className="seg site-up-kind songs-sort">
-        <button className={sort === 'top' ? 'on' : ''} onClick={() => setSort('top')}>🔥 הכי אהובים</button>
-        <button className={sort === 'new' ? 'on' : ''} onClick={() => setSort('new')}>🆕 חדשים</button>
+        <button className={sort === 'top' ? 'on' : ''} onClick={() => setSort('top')}>הכי אהובים</button>
+        <button className={sort === 'new' ? 'on' : ''} onClick={() => setSort('new')}>חדשים</button>
       </div>
       {err && <p className="warn">{err}</p>}
       {!list.length && <p className="note songs-empty">עוד אין שירים — היו הראשונים! 🎶</p>}

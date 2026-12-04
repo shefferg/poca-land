@@ -37,20 +37,20 @@ export function BandInfo({ gid, color }) {
         <span><small>חברים</small><b>{g.m.length}</b></span>
       </div>
       <div className={`band-story ${open ? 'open' : ''}`}>
-        <h3>📖 הסיפור</h3>
-        <p className="band-name">💡 <b>השם:</b> {b.name}</p>
+        <h3>הסיפור</h3>
+        <p className="band-name"><b>השם:</b> {b.name}</p>
         <p>{b.story}</p>
         {open && (
           <>
-            <h4>🏆 רגעים גדולים</h4>
+            <h4>רגעים גדולים</h4>
             <ul>{b.milestones.map((x) => <li key={x}>{x}</li>)}</ul>
-            <h4>📍 מה קורה עכשיו</h4>
+            <h4>מה קורה עכשיו</h4>
             <p>{b.now}</p>
           </>
         )}
         <button className="band-more" onClick={() => setOpen(!open)}>{open ? 'פחות ▲' : 'עוד על הלהקה ▼'}</button>
       </div>
-      <h3 className="band-mtitle">👥 החברים</h3>
+      <h3 className="band-mtitle">החברים</h3>
       <div className="band-members">
         {g.m.map((name, i) => {
           const photo = memberPhoto(gid, i), note = b.m?.[name];

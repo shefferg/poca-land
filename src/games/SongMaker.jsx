@@ -410,14 +410,14 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
         </div>
       </div>
 
-      <div className="sm-step"><b>🎨 סגנון השיר</b><small>קובע את האווירה: קצב, אקורדים, ביט וצליל</small></div>
+      <div className="sm-step"><b>סגנון השיר</b><small>קובע את האווירה: קצב, אקורדים, ביט וצליל</small></div>
       <div className="sm-concepts">
         {Object.entries(CONCEPTS).map(([k, x]) => (
           <button key={k} className={song.concept === k ? 'on' : ''} style={{ '--a': x.c1, '--b': x.c2 }} onClick={() => changeConcept(k)}>{x.emoji} {x.name}</button>
         ))}
       </div>
 
-      <div className="sm-step"><b>🎤 מי שר?</b></div>
+      <div className="sm-step"><b>מי שר?</b></div>
       <div className="sm-singer">
         <button className={(song.singer || 'me') === 'me' ? 'on' : ''} onClick={() => set({ singer: 'me' })}><b>🙋</b>אני שר/ה<small>המילים מופיעות כמו קריוקי</small></button>
         <button className={song.singer === 'ai' ? 'on' : ''} onClick={() => set({ singer: 'ai' })}><b>🎙️</b>התוכנה שרה<small>קול אולפן שר את המנגינה</small></button>
@@ -460,7 +460,7 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
       )}
 
       <div className="sm-editing">
-        <span className="sm-editing-label">✏️ עורכים עכשיו את:</span>
+        <span className="sm-editing-label">עורכים עכשיו את:</span>
         <div className="sm-sectabs" role="tablist">
           {[['verse', '🎵', 'הבית'], ['chorus', '🔥', 'הפזמון']].map(([k, e, l]) => (
             <button key={k} role="tab" aria-selected={sec === k} className={`sm-sectab ${k} ${sec === k ? 'on' : ''}`} onClick={() => setSec(k)}>
@@ -509,7 +509,7 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
       </div>
 
       <div className="sm-lyrics">
-        <div className="sm-lyr-head"><h3>✍️ מילים</h3><button className="btn ghost" onClick={() => set({ lyrics: writeLyrics(song.concept, song.lang) })}>✨ כתיבה אוטומטית</button></div>
+        <div className="sm-lyr-head"><h3>מילים</h3><button className="btn ghost" onClick={() => set({ lyrics: writeLyrics(song.concept, song.lang) })}>✨ כתיבה אוטומטית</button></div>
         <div className="sm-langs">
           <span>שפת השיר:</span>
           {[['he', 'עברית'], ['en', 'English'], ['mix', 'מיקס K-pop']].map(([k, l]) => (
@@ -533,7 +533,7 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
       </div>
 
       <div className="sm-rec">
-        <h3>🎙️ הקלטה</h3>
+        <h3>הקלטה</h3>
         <label className="sm-check"><input type="checkbox" checked={withMic} onChange={(e) => setWithMic(e.target.checked)} /> להקליט גם את השירה שלי (מיקרופון — מומלץ עם אוזניות)</label>
         <button className="btn violet" disabled={!!play} onClick={record}>🔴 הקלטת כל השיר</button>
         {take && (
@@ -553,7 +553,7 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
 
       {mine.length > 0 && (
         <div className="sm-mine">
-          <h3>🎧 השירים שלי</h3>
+          <h3>השירים שלי</h3>
           <div className="sm-mine-list">
             {mine.map((s) => (
               <div key={s.id} className={`sm-mine-item ${s.id === song.id ? 'cur' : ''}`}>

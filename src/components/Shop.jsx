@@ -266,7 +266,6 @@ export function Shop({ game, onCapsule, onClawPay, onClawWin }) {
   const gotSticks = LIGHTSTICKS.filter((l) => sticks[l.id]).length;
   return (
     <div className="wrap shop">
-      <div className="shop-sign"><span>✦</span> POCA SHOP <span>✦</span><small>חנות הגאצ'ה של POCA·LAND</small></div>
       <div className="machines">
         <GachaMachine game={game} onBuy={onCapsule} band={band} setBand={setBand} />
         <ClawMachine game={game} onPay={onClawPay} onWin={onClawWin} />

@@ -33,16 +33,15 @@ export function Games({ game, mult, award, track }) {
   }
   return (
     <div className="wrap arcade">
-      <div className="arcade-sign">🕹️ <span>POCA ARCADE</span> 🕹️<small>משחקים, צוברים נקודות, פותחים חבילות</small></div>
+      <p className="lede">כל משחק נותן נקודות, ובנקודות פותחים חבילות קלפים.</p>
       <div className="arcade-grid">
         {GAMES.filter((x) => !x.hide).map((x, i) => {
           const p = pct(x.id);
           return (
             <div key={x.id} className="arcade-card" style={{ '--c1': x.c1, '--c2': x.c2, animationDelay: `${i * 60}ms` }}>
-              {x.isNew && <span className="new-badge">חדש!</span>}
+              {x.isNew && <span className="new-badge">חדש</span>}
               <div className="arcade-art" aria-hidden="true">
-                {x.art.map((e, k) => <span key={k} className={`a${k}`}>{e}</span>)}
-                <i className="sparkle s1">✦</i><i className="sparkle s2">✦</i>
+                <span className="arcade-word" dir="auto">{x.name}</span>
               </div>
               <div className="arcade-body">
                 <h3>{x.name}</h3>
@@ -55,7 +54,7 @@ export function Games({ game, mult, award, track }) {
                   <div className="arcade-levels">
                     {x.levels.map(([label, level]) => <button key={level} className="play-btn small" onClick={() => setActive({ id: x.id, level, n: 0 })}>{label}</button>)}
                   </div>
-                ) : <button className="play-btn" onClick={() => setActive({ id: x.id, n: 0 })}>▶ שחקו</button>}
+                ) : <button className="play-btn" onClick={() => setActive({ id: x.id, n: 0 })}>שחקו</button>}
               </div>
             </div>
           );

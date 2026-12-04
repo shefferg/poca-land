@@ -18,9 +18,9 @@ import { Events } from './components/Events.jsx';
 
 // Music comes first: it opens on the clips page. Cards are there too, in the background.
 const TABS = [
-  { id: 'listen', label: 'להקות', title: 'להקות ומוזיקה', icon: Icon.listen },
+  { id: 'listen', label: 'להקות', title: 'להקות', icon: Icon.listen },
   { id: 'games', label: 'משחקים', title: 'משחקים', icon: Icon.games },
-  { id: 'songs', label: 'שירים', title: 'שירים של מעריצים', icon: Icon.mic },
+  { id: 'songs', label: 'שירים', title: 'שירים', icon: Icon.mic },
   { id: 'album', label: 'אלבום', title: 'האלבום שלי', icon: Icon.album },
   { id: 'packs', label: 'חבילות', title: 'חבילות', icon: Icon.packs },
   { id: 'shop', label: 'חנות', title: 'חנות', icon: Icon.shop },
@@ -72,7 +72,7 @@ export default function App() {
   const cur = TABS.find((t) => t.id === tab);
   const nav = (cls) => (
     <nav className={cls} aria-label="ניווט ראשי">
-      {cls === 'sidenav' && <div className="logo">POCA<span style={{ color: 'var(--pink)' }}>·</span>LAND</div>}
+      {cls === 'sidenav' && <div className="logo">POCA<i>·</i>LAND</div>}
       {TABS.map((t) => (
         <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); setAlbumStart(null); window.scrollTo(0, 0); }}>
           <span style={{ position: 'relative', display: 'inline-flex' }}><t.icon />{t.id === 'events' && hasEvent && <span className="badge-dot" style={{ position: 'absolute', top: -2, insetInlineEnd: -4 }} />}</span><span>{t.label}</span>
@@ -87,6 +87,7 @@ export default function App() {
       <main className="main">
         <header className="wrap header">
           <div>
+            <div className="brand">POCA<i>·</i>LAND</div>
             {game.bias && <div className="sub">הביאס האולטימטיבי: {game.bias}</div>}
             <h1>{cur.title}</h1>
           </div>

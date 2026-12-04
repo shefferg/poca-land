@@ -903,3 +903,113 @@ div.cell:hover { transform: none; }
 .band-hero-collage { position: absolute; inset: 0; display: flex; } .band-hero-collage img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top; }
 .band-face { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; border: 3px solid var(--bc); flex: none; display: block; }
 .band-face img { width: 100%; height: 100%; object-fit: cover; border: none !important; border-radius: 0 !important; display: block; }
+
+/* =====================================================================
+   Theme 2: "stage & foil" — neutral charcoal like a dark arena, off-white type,
+   condensed poster headlines (Karantina), and one signature: holographic foil
+   (the shine of a photocard) used only for the logo, the current tab and the main action.
+   ===================================================================== */
+:root {
+  --bg: #101013; --panel: #1A1A1F; --panel2: #141418; --line: #2A2A31; --line2: #3A3A44;
+  --text: #F3F1EC; --muted: #A5A3AD; --dim: #6F6D78;
+  --pink: #FF3C83; --pink2: #FF8DB6; --cyan: #7FE3F5; --gold: #F2C14E; --violet: #A994FF; --green: #86E0A6;
+  --foil: linear-gradient(100deg, #FF5CA0 0%, #B79CFF 48%, #7FE3F5 100%);
+  --display: Karantina, 'IBM Plex Sans Hebrew', system-ui, sans-serif;
+  --r: 14px;
+}
+html, body { font-family: 'IBM Plex Sans Hebrew', 'Noto Sans KR', system-ui, sans-serif; background: var(--bg); }
+body { background: radial-gradient(1200px 500px at 85% -10%, rgba(183,156,255,.10), transparent 60%), var(--bg); background-attachment: fixed; }
+
+/* headlines */
+.header h1, .band-hero-text h2, .songs-hero h2, .arcade-word, .sidenav .logo, .brand, .result .pts, .dance-hero h2 { font-family: var(--display); font-weight: 700; letter-spacing: .01em; line-height: .95; }
+.header { padding-top: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 16px; align-items: flex-end; }
+.header h1 { font-size: clamp(40px, 9vw, 64px); margin-top: 0; }
+.header .sub { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.brand { font-size: 20px; letter-spacing: .08em; background: var(--foil); -webkit-background-clip: text; background-clip: text; color: transparent; width: fit-content; margin-bottom: 2px; direction: ltr; }
+.brand i, .sidenav .logo i { font-style: normal; }
+@media (min-width: 1000px) { .brand { display: none; } .sidenav .logo { font-size: 40px; letter-spacing: .06em; background: var(--foil); -webkit-background-clip: text; background-clip: text; color: transparent; direction: ltr; text-align: right; } }
+h3, .vid-title, .band-mtitle, .real-title, .sm h3 { font-weight: 700; font-size: 18px; letter-spacing: 0; }
+.lede { color: var(--muted); font-size: 15px; margin: 0 0 16px; max-width: 60ch; }
+
+/* navigation */
+.bottomnav { background: rgba(16,16,19,.92); backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
+.bottomnav button { color: var(--dim); position: relative; font-weight: 500; }
+.bottomnav button[aria-current="page"] { color: var(--text); }
+.bottomnav button[aria-current="page"]::before { content: ''; position: absolute; top: -1px; inset-inline: 18%; height: 3px; border-radius: 0 0 3px 3px; background: var(--foil); }
+.sidenav { background: var(--panel2); border-color: var(--line); }
+.sidenav button { color: var(--muted); border-radius: 10px; position: relative; }
+.sidenav button[aria-current="page"] { background: var(--panel); color: var(--text); }
+.sidenav button[aria-current="page"]::before { content: ''; position: absolute; inset-block: 10px; inset-inline-start: 0; width: 3px; border-radius: 3px; background: var(--foil); }
+
+/* controls */
+.pill, .help-btn { background: var(--panel); border-color: var(--line2); }
+.help-btn { color: var(--text); }
+.btn { border-radius: 10px; min-height: 46px; font-weight: 600; }
+.btn.pink { background: var(--foil); color: #14121A; }
+.btn.cyan { background: var(--text); color: var(--bg); }
+.btn.violet { background: var(--panel); color: var(--text); border: 1px solid var(--violet); }
+.btn.ghost { border-color: var(--line2); color: var(--text); }
+.chip { background: transparent; border-color: var(--line2); color: var(--muted); border-radius: 8px; }
+.chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.seg { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.seg button[aria-selected="true"], .site-up-kind button.on { background: var(--text); color: var(--bg); }
+.site-up-kind button { border-radius: 8px; border-color: transparent; }
+.tag { background: transparent; border: 1px solid var(--pink); color: var(--pink2); border-radius: 6px; }
+.box, .pack, .game, .result, .stat { border-radius: var(--r); }
+.warn { background: #2A1820; border: 1px solid #5A2A3C; border-radius: 10px; }
+input, select, textarea { accent-color: var(--violet); }
+.group-select select, .maker-fields input { border-radius: 10px; background: var(--panel); }
+
+/* arcade: poster tiles instead of candy cards */
+.arcade-grid { gap: 14px; }
+.arcade-card { border-radius: var(--r); background: var(--panel); box-shadow: none; border: 1px solid var(--line); animation: none; transition: border-color .15s, transform .15s; }
+.arcade-card:hover { transform: translateY(-2px); border-color: var(--c1); }
+.arcade-card::before { display: none; }
+.arcade-art { height: 108px; justify-content: flex-start; align-items: flex-end; padding: 0 14px 6px; overflow: hidden; background: linear-gradient(120deg, color-mix(in srgb, var(--c1) 85%, #000), color-mix(in srgb, var(--c2) 70%, #000)); }
+.arcade-art::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(0,0,0,.28) 1px, transparent 1.4px); background-size: 6px 6px; mix-blend-mode: multiply; pointer-events: none; }
+.arcade-word { position: relative; z-index: 1; font-size: 58px; color: #fff; white-space: nowrap; text-shadow: 0 2px 0 rgba(0,0,0,.25); font-size: clamp(44px, 9vw, 60px) !important; filter: none !important; animation: none !important; }
+.arcade-body { background: var(--panel); border-radius: 0; backdrop-filter: none; }
+.arcade-body h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.arcade-body p { color: var(--text); font-size: 14.5px; line-height: 1.5; }
+.new-badge { transform: none; animation: none; border-radius: 6px; background: var(--text); color: var(--bg); font-weight: 700; font-size: 11px; top: 10px; inset-inline-start: 10px; box-shadow: none; }
+.play-btn { border-radius: 10px; background: var(--text); color: var(--bg); box-shadow: none; font-weight: 700; }
+.play-btn:active { transform: scale(.98); box-shadow: none; }
+.play-btn.small { background: transparent; color: var(--text); border: 1px solid var(--line2); }
+
+/* songs */
+.songs-hero { text-align: start; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.songs-hero h2 { font-size: clamp(34px, 8vw, 48px); margin-bottom: 6px; }
+.songs-actions { gap: 8px; }
+.songs-act { align-items: flex-start; text-align: start; padding: 12px; border-radius: 10px; background: var(--panel2) !important; color: var(--text); box-shadow: none; border: 1px solid var(--line2); border-top: 3px solid var(--pink); }
+.songs-act.a2 { border-top-color: var(--violet); } .songs-act.a3 { border-top-color: var(--cyan); }
+.songs-act span { font-weight: 700; } .songs-act small { color: var(--muted); opacity: 1; }
+.song-card, .sm-lyrics, .sm-rec, .sm-mine, .cr-take, .cr-lyrics, .sm-aipanel, .band-story { border-radius: var(--r); background: var(--panel); border-color: var(--line); }
+.stars button.on { color: var(--gold); text-shadow: none; }
+
+/* band pages */
+.band-hero { border-radius: var(--r); min-height: 190px; box-shadow: none; }
+.band-hero-text h2 { font-size: clamp(54px, 15vw, 96px); }
+.band-hero-text p { font-weight: 500; }
+.band-facts span { border-radius: 10px; background: transparent; border: 1px solid var(--line); border-top: 1px solid var(--line); border-inline-start: 3px solid var(--bc); }
+.band-member { border-radius: var(--r); background: transparent; border-color: var(--line); }
+.band-more { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.player { border-radius: var(--r); }
+.player-info h2 { font-family: var(--display); font-size: 34px; line-height: 1; }
+
+/* song studio */
+.sm-sectab, .sm-board, .sm-singer button, .sm-concepts button { border-radius: 10px; }
+.sm-concepts button { border-radius: 8px; }
+.sm-karaoke, .cr-karaoke { border-radius: var(--r); }
+
+/* shop + misc signs */
+.mini { border-radius: 8px; } .face { border-radius: 14px; }
+.overlay { background: rgba(10,10,12,.88); backdrop-filter: blur(6px); }
+.maker.admin-box, .admin-box, .site-up { background: var(--panel); border-color: var(--line2); border-radius: var(--r); }
+.arcade-word { font-size: clamp(34px, 3.4vw + 22px, 46px) !important; max-width: 100%; overflow: hidden; text-overflow: clip; }
+.arcade-card { display: flex; flex-direction: column; }
+.arcade-body { flex: 1; }
+.arcade-body .play-btn, .arcade-levels { margin-top: auto; }
+.chip.soft[aria-pressed="true"] { background: var(--panel); color: var(--text); border-color: var(--text); }
+.songs-hero p { font-size: 15px; color: var(--text); margin-bottom: 14px; }
+@media (prefers-reduced-motion: reduce) { .arcade-card { transition: none; } }
+@media (min-width: 1000px) { .band-hero { aspect-ratio: 16 / 6; max-height: 440px; } .band-story { max-width: 900px; } }

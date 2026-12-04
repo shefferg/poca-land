@@ -42,7 +42,7 @@ export function Listen({ game }) {
       <BandInfo gid={key} color={a.dot} />
 
       {id && (
-        <h3 className="vid-title">🎵 השירים של {a.name}</h3>
+        <h3 className="vid-title">השירים של {a.name}</h3>
       )}
       {id && (
         <section className="player" style={{ '--glow': a.dot }}>
