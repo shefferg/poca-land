@@ -64,6 +64,17 @@ const HOOKS = {
   dreamy: ['Fly me to the moon tonight', 'Dream, dream, אל תעיר אותי', 'Starlight, starlight, שיר לי', 'Byeol-i, byeol-i, ooh'],
   hiphop: ['Hands up! Hands up!', 'We go, we go, we go!', 'Bling bling, זה הכל שלנו', 'Hey, ho, let\'s go!']
 };
+// Lyrics about what the song is about (the "prompt"): K-pop style lines built around the topic
+const TOPIC_VERSE = ['בכל בוקר — {T} בראש שלי', '{T}, {T}, אין עוד כמו זה', 'כל הלילה שירים על {T}', 'עם {T} הכל נוצץ ✨', 'המחברת שלי מלאה ב{T}', 'הלב עושה בום בגלל {T}', 'גם בגשם, גם בשמש — {T}', '{T} זה הסיפור שלי', 'סוגרים עיניים ורואים {T}', 'Neomu joha — {T}!', 'כל העולם צריך לשמוע על {T}', 'מסתובבים ושרים על {T}'];
+const TOPIC_HOOK = ['Oh {T}, oh {T}!', '{T}, saranghae! 💖', 'כולם שרים: {T}!', '{T} — bling bling bling', 'Hey! {T}! Hey!', 'La la la, {T}!', '{T}, you\'re my star ⭐', 'Boom boom, {T}!'];
+export function writeAbout(concept, topic) {
+  const T = topic.trim().slice(0, 30), fill = (x) => x.replaceAll('{T}', T);
+  const once = (x) => T.length <= 10 || x.split('{T}').length === 2; // long topics aren't repeated twice in one line
+  const tv = [...TOPIC_VERSE].filter(once).sort(() => Math.random() - 0.5).map(fill), cv = [...VERSE[concept]].sort(() => Math.random() - 0.5);
+  const hooks = [...TOPIC_HOOK].filter(once).sort(() => Math.random() - 0.5).map(fill);
+  return { verse: [tv[0], cv[0], tv[1], tv[2]], chorus: [hooks[0], hooks[1], hooks[0], hooks[2]] };
+}
+const titleAbout = (topic) => { const T = topic.trim(); return T.length <= 14 ? rnd([T, `Oh ${T}`, `${T} ♡`, `${T}!`]) : T.slice(0, 24); };
 function writeLyrics(concept) {
   const v = [...VERSE[concept]].sort(() => Math.random() - 0.5), h = rnd(HOOKS[concept]), h2 = rnd(HOOKS[concept].filter((x) => x !== h));
   return { verse: v.slice(0, 4), chorus: [h, h2, h, `${h.split(/[,!]/)[0]}! 🎤`] };
@@ -168,6 +179,8 @@ export function SongMaker({ mult, award, track, onExit }) {
   const [msg, setMsg] = useState('');
   const [take, setTake] = useState(null); // { url, ext }
   const [withMic, setWithMic] = useState(false);
+  const [topic, setTopic] = useState('');
+  const analyser = useRef(null), wave = useRef(null);
   const E = useRef(null), sched = useRef(null), songRef = useRef(song), recRef = useRef(null), micRef = useRef(null);
   songRef.current = song;
   const pat = song[sec];
@@ -177,7 +190,7 @@ export function SongMaker({ mult, award, track, onExit }) {
   const stop = () => {
     clearInterval(sched.current); sched.current = null; setPlay(null); setPos({ bar: 0, step: -1 });
     if (recRef.current && recRef.current.state !== 'inactive') recRef.current.stop();
-    micRef.current?.getTracks().forEach((t) => t.stop()); micRef.current = null;
+    micRef.current?.getTracks().forEach((t) => t.stop()); micRef.current = null; analyser.current = null;
   };
   useEffect(() => () => { stop(); E.current?.ac.close(); }, []); // eslint-disable-line
 
@@ -211,7 +224,8 @@ export function SongMaker({ mult, award, track, onExit }) {
       try {
         mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
         const mix = ac.createMediaStreamDestination(), mg = ac.createGain();
-        mg.gain.value = 1.4; ac.createMediaStreamSource(mic).connect(mg).connect(mix);
+        mg.gain.value = 1.4; const micSrc = ac.createMediaStreamSource(mic); micSrc.connect(mg).connect(mix);
+        const an = ac.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.6; micSrc.connect(an); analyser.current = an;
         ac.createMediaStreamSource(recDest.stream).connect(mix);
         stream = mix.stream;
       } catch (e) { setMsg('לא הצלחתי לפתוח את המיקרופון — מקליטים בלי שירה. (צריך לאשר מיקרופון בדפדפן)'); }
@@ -219,13 +233,39 @@ export function SongMaker({ mult, award, track, onExit }) {
     const types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'];
     const mime = types.find((t) => window.MediaRecorder?.isTypeSupported?.(t));
     if (!mime) { mic?.getTracks().forEach((t) => t.stop()); setMsg('הדפדפן הזה לא יכול להקליט.'); return; }
+    const an = analyser.current;
     await start('rec'); // (stops anything that was playing first)
+    analyser.current = an;
     micRef.current = mic;
     const rec = new MediaRecorder(stream, { mimeType: mime }), chunks = [];
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = () => { const blob = new Blob(chunks, { type: mime.split(';')[0] }); setTake({ url: URL.createObjectURL(blob), ext: mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm' }); };
     recRef.current = rec; rec.start(500);
   };
+
+  // live microphone wave while recording, so you can see it hears you
+  useEffect(() => {
+    if (play !== 'rec') return undefined;
+    let id; const buf = new Uint8Array(1024);
+    const draw = () => {
+      const cv = wave.current, an = analyser.current;
+      if (cv && an) {
+        const x = cv.getContext('2d'), W = (cv.width = cv.clientWidth * 2), H = (cv.height = cv.clientHeight * 2);
+        an.getByteTimeDomainData(buf);
+        let peak = 0; for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128));
+        const lvl = Math.min(1, peak / 70);
+        x.clearRect(0, 0, W, H);
+        x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = lvl > 0.08 ? '#fff' : 'rgba(255,255,255,.45)'; x.shadowColor = '#fff'; x.shadowBlur = lvl * 30;
+        x.beginPath();
+        for (let i = 0; i < buf.length; i += 8) { const px = (i / buf.length) * W, py = H / 2 + ((buf[i] - 128) / 128) * H * 1.6; i ? x.lineTo(px, py) : x.moveTo(px, py); }
+        x.stroke();
+        cv.parentElement.style.setProperty('--lvl', lvl.toFixed(2));
+      }
+      id = requestAnimationFrame(draw);
+    };
+    id = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(id);
+  }, [play]);
 
   const toggle = (row, i) => setPat((p) => ({ ...p, [row]: p[row].map((v, k) => (k === i ? (v ? 0 : 1) : v)) }));
   const toggleMel = (r, i) => setPat((p) => ({ ...p, mel: p.mel.map((v, k) => (k === i ? (v === r ? -1 : r) : v)) }));
@@ -277,9 +317,12 @@ export function SongMaker({ mult, award, track, onExit }) {
       </div>
 
       {info && (
-        <div className="sm-karaoke" key={`${pos.bar}`}>
-          <small>{info.label}{play === 'rec' ? ' · 🔴 מקליט' : ''}</small>
+        <div className={`sm-karaoke ${play === 'rec' ? 'rec' : ''}`}>
+          <small>{info.label}{play === 'rec' ? <span className="sm-recdot"> ● REC</span> : ''}</small>
           <div dir="auto">{lyricNow || '♪ ♪ ♪'}</div>
+          {play === 'rec' && (analyser.current
+            ? <div className="sm-wave"><span>🎙️</span><canvas ref={wave} /><b className="sm-lvl"><i /></b></div>
+            : <div className="sm-wave none">מקליטים את הביט (בלי מיקרופון)</div>)}
           <i style={{ width: `${((pos.bar + (pos.step + 1) / STEPS) / SONG_BARS) * 100}%` }} />
         </div>
       )}
@@ -319,6 +362,10 @@ export function SongMaker({ mult, award, track, onExit }) {
 
       <div className="sm-lyrics">
         <div className="sm-lyr-head"><h3>✍️ מילים</h3><button className="btn ghost" onClick={() => set({ lyrics: writeLyrics(song.concept) })}>✨ כתיבה אוטומטית</button></div>
+        <div className="sm-prompt">
+          <input dir="auto" value={topic} maxLength={30} placeholder="על מה השיר? למשל: החתול שלי, קיץ בים, החברה הכי טובה" onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && topic.trim()) set({ lyrics: writeAbout(song.concept, topic), title: titleAbout(topic) }); }} />
+          <button className="btn pink" disabled={!topic.trim()} onClick={() => set({ lyrics: writeAbout(song.concept, topic), title: titleAbout(topic) })}>🪄 כתבו לי שיר על זה</button>
+        </div>
         {['verse', 'chorus'].map((part) => (
           <div key={part} className="sm-lyr-part">
             <b>{part === 'verse' ? '🎵 בית' : '🔥 פזמון (Killing Part)'}</b>
