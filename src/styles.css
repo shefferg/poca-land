@@ -874,3 +874,30 @@ div.cell:hover { transform: none; }
 .sm-singer button.on { opacity: 1; background: linear-gradient(135deg, var(--c1), var(--c2)); color: #14111d; border-color: transparent; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .sm-singer button:disabled { opacity: .35; cursor: default; }
 .sm-aipanel { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); margin: -2px 0 12px; }
+/* ---- Band pages ---- */
+.band { margin: 6px 0 14px; }
+.band-hero { position: relative; border-radius: 22px; overflow: hidden; min-height: 150px; display: flex; align-items: flex-end; background: linear-gradient(135deg, var(--bc), #2a1f3d); box-shadow: 0 12px 30px rgba(0,0,0,.4); }
+.band-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.band-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(14,12,22,.92), rgba(14,12,22,.1) 70%); }
+.band-hero-text { position: relative; z-index: 1; padding: 14px 16px; }
+.band-hero-text h2 { margin: 0; font-size: clamp(26px, 7vw, 38px); font-weight: 900; text-shadow: 0 2px 16px rgba(0,0,0,.5); }
+.band-hero-text p { margin: 2px 0 0; font-weight: 700; opacity: .92; }
+.band-facts { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 4px; }
+.band-facts span { flex: none; display: flex; flex-direction: column; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-top: 3px solid var(--bc); }
+.band-facts small { font-size: 11px; opacity: .7; } .band-facts b { font-size: 14px; white-space: nowrap; }
+.band-story { padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); margin: 8px 0 12px; line-height: 1.6; }
+.band-story h3 { margin: 0 0 6px; } .band-story h4 { margin: 12px 0 4px; }
+.band-story p { margin: 6px 0; }
+.band-story ul { margin: 4px 0; padding-inline-start: 20px; }
+.band-name { font-size: 14px; opacity: .9; }
+.band-more { border: none; background: none; color: var(--bc); font: inherit; font-weight: 800; cursor: pointer; padding: 4px 0; }
+.band-mtitle { margin: 6px 0 8px; }
+.band-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.band-member { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 16px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); color: inherit; font: inherit; cursor: pointer; text-align: center; }
+.band-member img, .band-initial { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid var(--bc); }
+.band-initial { display: grid; place-items: center; font-size: 26px; font-weight: 900; background: linear-gradient(135deg, var(--bc), rgba(255,255,255,.1)); color: #14111d; }
+.band-member b { font-size: 13px; }
+.band-member small { font-size: 11px; opacity: .75; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.band-member.on small { -webkit-line-clamp: unset; }
+.band-member.on { border-color: var(--bc); background: rgba(255,255,255,.07); }
+.band-hero-collage { position: absolute; inset: 0; display: flex; } .band-hero-collage img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top; }

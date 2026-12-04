@@ -18,7 +18,7 @@ import { Events } from './components/Events.jsx';
 
 // Music comes first: it opens on the clips page. Cards are there too, in the background.
 const TABS = [
-  { id: 'listen', label: 'מוזיקה', title: 'מוזיקה וקליפים', icon: Icon.listen },
+  { id: 'listen', label: 'להקות', title: 'להקות ומוזיקה', icon: Icon.listen },
   { id: 'games', label: 'משחקים', title: 'משחקים', icon: Icon.games },
   { id: 'songs', label: 'שירים', title: 'שירים של מעריצים', icon: Icon.mic },
   { id: 'album', label: 'אלבום', title: 'האלבום שלי', icon: Icon.album },

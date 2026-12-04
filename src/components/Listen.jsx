@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ARTISTS, VIDEOS } from '../videos.js';
 import { ALBUMS } from '../albums.js';
 import { Icon } from './Icons.jsx';
+import { BandInfo } from './BandInfo.jsx';
 
 // Official music videos, played with YouTube's own embedded player (youtube-nocookie).
 // Nothing is downloaded or stored on this site.
@@ -38,6 +39,11 @@ export function Listen({ game }) {
         ))}
       </div>
 
+      <BandInfo gid={key} color={a.dot} />
+
+      {id && (
+        <h3 className="vid-title">🎵 השירים של {a.name}</h3>
+      )}
       {id && (
         <section className="player" style={{ '--glow': a.dot }}>
           <div className="player-frame">
@@ -56,7 +62,7 @@ export function Listen({ game }) {
 
       {vids.length > 0 && (
         <>
-          <h3 className="vid-title">הלהיטים של {a.name}</h3>
+          <h3 className="vid-title">עוד להיטים</h3>
           <div className="vids">
             {vids.map(([vid, t], i) => (
               <button key={vid} className={`vid-thumb${vid === id ? ' on' : ''}`} onClick={() => play(vid, t)}
