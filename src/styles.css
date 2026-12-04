@@ -834,3 +834,7 @@ div.cell:hover { transform: none; }
 .cr-lyrics summary { font-weight: 800; cursor: pointer; }
 .cr-lyrics textarea { width: 100%; background: #1d1a2b; color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 8px; font: inherit; margin: 6px 0; }
 .cr-k-ctrl { direction: ltr; }
+.cr-inst-opts { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.cr-inst-opts button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; text-align: right; }
+.cr-inst-opts button small { font-weight: 500; font-size: 11px; opacity: .7; width: 100%; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-inst-opts button.on { background: linear-gradient(135deg, #3DD9FF, #8EF0B0); color: #14111d; border-color: transparent; }

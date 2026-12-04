@@ -3,6 +3,7 @@ import { loadYT, ytId } from '../yt.js';
 import { VIDEOS, ARTISTS } from '../videos.js';
 import { MicWave } from './MicWave.jsx';
 import { bidi } from '../songs.js';
+import { INSTRUMENTALS } from '../instrumentals.js';
 
 // Sing a cover: pick a song from YouTube, sing along, and only your voice is recorded.
 // Later the site plays your voice together with the YouTube clip, from the same moment.
@@ -10,6 +11,7 @@ export function CoverRecorder({ onBack, onUpload }) {
   const [link, setLink] = useState('');
   const [pick, setPick] = useState('');
   const [id, setId] = useState(null);
+  const [orig, setOrig] = useState(null); // the song that was chosen (id can be its no-vocals version)
   const [info, setInfo] = useState({ title: '', artist: '' });
   const [state, setState] = useState('idle'); // idle | starting | rec | done
   const [msg, setMsg] = useState('');
@@ -36,7 +38,7 @@ export function CoverRecorder({ onBack, onUpload }) {
   const choices = ARTISTS.flatMap((a) => (VIDEOS[a.key] || []).map(([v, t]) => ({ v, t, a: a.name })));
   const choose = (v) => {
     const c = choices.find((x) => x.v === v);
-    setId(v); setTake(null); setMsg('');
+    setId(v); setOrig(v); setTake(null); setMsg('');
     setInfo(c ? { title: c.t, artist: c.a } : { title: '', artist: '' });
     if (!c) fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${v}`)}&format=json`).then((r) => r.json()).then((j) => setInfo({ title: j.title || '', artist: j.author_name || '' })).catch(() => {});
   };
@@ -106,11 +108,16 @@ export function CoverRecorder({ onBack, onUpload }) {
         <input dir="ltr" placeholder="הדביקו לינק מיוטיוב" value={link} onChange={(e) => { setLink(e.target.value); const v = ytId(e.target.value); if (v) { setPick(''); choose(v); } }} />
         {link && !ytId(link) && <small className="warn">זה לא נראה כמו לינק של יוטיוב</small>}
       </div>
-      {id && info.title && (
+      {id && (
         <div className="cr-inst">
-          <span>🎵 רוצים רק את המוזיקה, בלי השירה? יש ביוטיוב גרסאות Instrumental / Karaoke לרוב השירים:</span>
-          <a className="btn ghost" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${info.title.replace(/\(.*?\)|\[.*?\]|official|m\/v|mv/gi, '').trim()} ${info.artist.replace(/ - Topic|LABELS|official/gi, '').trim()} instrumental`)}`} target="_blank" rel="noopener noreferrer">🔎 חיפוש גרסה בלי שירה ↗</a>
-          <small>מעתיקים את הלינק של הגרסה שמצאתם ומדביקים אותו למעלה.</small>
+          <span>🎵 לשיר בלי השירה המקורית (רק מוזיקה):</span>
+          <div className="cr-inst-opts">
+            <button className={id === orig ? 'on' : ''} onClick={() => { setId(orig); setTake(null); }}>🎤 הקליפ המקורי</button>
+            {(INSTRUMENTALS[orig] || []).map(([v, t], i) => (
+              <button key={v} className={id === v ? 'on' : ''} onClick={() => { setId(v); setTake(null); }} title={t}>🎵 גרסה בלי שירה {i + 1}<small dir={bidi(t)}>{t}</small></button>
+            ))}
+          </div>
+          {!(INSTRUMENTALS[orig] || []).length && <small>לשיר הזה לא מצאנו גרסה בלי שירה. אפשר להדביק למעלה לינק לגרסה כזאת אם יש לכם.</small>}
         </div>
       )}
       {id && (
