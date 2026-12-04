@@ -4,11 +4,12 @@ import { GROUPS } from '../data.js';
 import { LIVE_CARDS } from '../live.js';
 import { cardImage } from '../images.js';
 import { packImage } from '../packs.js';
+import { faceStyle } from '../focus.js';
 
 // A band's page: who they are, how they started, the members — before the music
 const memberPhoto = (gid, i) => {
   const c = LIVE_CARDS.filter((x) => x.mkey === `${gid}-${i}` && cardImage(x.id)?.url).sort((a, b) => a.r - b.r)[0];
-  return c ? cardImage(c.id).url : null;
+  return c ? { url: cardImage(c.id).url, id: c.id } : null;
 };
 
 export function BandInfo({ gid, color }) {
@@ -20,8 +21,8 @@ export function BandInfo({ gid, color }) {
   return (
     <section className="band" style={{ '--bc': color }}>
       <div className="band-hero">
-        {pack?.url ? <img className="band-hero-img" src={pack.url} alt="" /> : (
-          <div className="band-hero-collage">{g.m.map((_, i) => memberPhoto(gid, i)).filter(Boolean).slice(0, 4).map((u) => <img key={u} src={u} alt="" />)}</div>
+        {pack?.url ? <img className="band-hero-img" src={pack.url} alt="" style={faceStyle(`packs/${gid}`)} /> : (
+          <div className="band-hero-collage">{g.m.map((_, i) => memberPhoto(gid, i)).filter(Boolean).slice(0, 4).map((x) => <img key={x.id} src={x.url} alt="" style={faceStyle(`cards/${x.id}`)} />)}</div>
         )}
         <div className="band-hero-text">
           <h2>{g.name}</h2>
@@ -55,7 +56,7 @@ export function BandInfo({ gid, color }) {
           const photo = memberPhoto(gid, i), note = b.m?.[name];
           return (
             <button key={name} className={`band-member ${who === name ? 'on' : ''}`} onClick={() => setWho(who === name ? null : name)}>
-              {photo ? <img src={photo} alt="" loading="lazy" /> : <span className="band-initial">{name[0]}</span>}
+              {photo ? <span className="band-face"><img src={photo.url} alt="" loading="lazy" style={faceStyle(`cards/${photo.id}`, true)} /></span> : <span className="band-initial">{name[0]}</span>}
               <b dir="ltr">{name}</b>
               {note && <small>{note}</small>}
             </button>
