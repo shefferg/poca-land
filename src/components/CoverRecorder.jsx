@@ -3,7 +3,7 @@ import { loadYT, ytId } from '../yt.js';
 import { VIDEOS, ARTISTS } from '../videos.js';
 import { MicWave } from './MicWave.jsx';
 import { bidi } from '../songs.js';
-import { INSTRUMENTALS } from '../instrumentals.js';
+import { INSTRUMENTALS, KARAOKE } from '../instrumentals.js';
 
 // Sing a cover: pick a song from YouTube, sing along, and only your voice is recorded.
 // Later the site plays your voice together with the YouTube clip, from the same moment.
@@ -110,14 +110,17 @@ export function CoverRecorder({ onBack, onUpload }) {
       </div>
       {id && (
         <div className="cr-inst">
-          <span>🎵 לשיר בלי השירה המקורית (רק מוזיקה):</span>
+          <span>🎵 על מה שרים?</span>
           <div className="cr-inst-opts">
-            <button className={id === orig ? 'on' : ''} onClick={() => { setId(orig); setTake(null); }}>🎤 הקליפ המקורי</button>
+            <button className={id === orig ? 'on' : ''} onClick={() => { setId(orig); setTake(null); }}>🎬 הקליפ המקורי</button>
+            {(KARAOKE[orig] || []).map(([v, t], i) => (
+              <button key={v} className={`kara ${id === v ? 'on' : ''}`} onClick={() => { setId(v); setTake(null); }} title={t}>🎤 קריוקי {i + 1} — המילים על המסך<small dir={bidi(t)}>{t}</small></button>
+            ))}
             {(INSTRUMENTALS[orig] || []).map(([v, t], i) => (
-              <button key={v} className={id === v ? 'on' : ''} onClick={() => { setId(v); setTake(null); }} title={t}>🎵 גרסה בלי שירה {i + 1}<small dir={bidi(t)}>{t}</small></button>
+              <button key={v} className={id === v ? 'on' : ''} onClick={() => { setId(v); setTake(null); }} title={t}>🎵 רק מוזיקה {i + 1}<small dir={bidi(t)}>{t}</small></button>
             ))}
           </div>
-          {!(INSTRUMENTALS[orig] || []).length && <small>לשיר הזה לא מצאנו גרסה בלי שירה. אפשר להדביק למעלה לינק לגרסה כזאת אם יש לכם.</small>}
+          {!(INSTRUMENTALS[orig] || []).length && !(KARAOKE[orig] || []).length && <small>לשיר הזה לא מצאנו גרסה בלי שירה. אפשר להדביק למעלה לינק לגרסה כזאת אם יש לכם.</small>}
         </div>
       )}
       {id && (
@@ -146,7 +149,7 @@ export function CoverRecorder({ onBack, onUpload }) {
           </div>
           {msg && <p className="warn">{msg}</p>}
           <details className="cr-lyrics">
-            <summary>📝 מילים לקריוקי {lines.length ? `(${lines.length} שורות)` : ''}</summary>
+            <summary>📝 מילים משלכם לקריוקי {lines.length ? `(${lines.length} שורות)` : '(לא חובה)'}</summary>
             <p className="note">הדביקו כאן את מילות השיר (שורה בכל שורה). בזמן השירה הן יופיעו אחת אחרי השנייה מעל הקליפ. המילים נשמרות רק אצלך בדפדפן.</p>
             <textarea dir="rtl" className="bidi" rows={6} value={lyrics} onChange={(e) => saveLyrics(e.target.value)} placeholder="מדביקים את המילים כאן…" />
             <label className="sm-bpm">⏱ כל שורה: {secs} שניות<input type="range" min="1.5" max="10" step="0.5" value={secs} onChange={(e) => setSecs(+e.target.value)} /></label>
