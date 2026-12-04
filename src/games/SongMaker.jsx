@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ExitButton } from './Common.jsx';
+import { MicWave } from '../components/MicWave.jsx';
+import { drawCover } from '../songs.js';
 
 // K-pop Song Studio: pick a concept, tap beats and a melody on a grid (the melody uses a pentatonic scale, so every
 // note sounds good), write lyrics (or let the studio write them), design a cover, play the whole song with karaoke,
@@ -170,7 +171,7 @@ function Cover({ song, size = 120 }) {
   );
 }
 
-export function SongMaker({ mult, award, track, onExit }) {
+export function SongMaker({ mult, award, track, onExit, onUpload }) {
   const [song, setSong] = useState(() => newSong(rnd(Object.keys(CONCEPTS))));
   const [sec, setSec] = useState('verse'); // which part the grid edits
   const [play, setPlay] = useState(null); // null | 'loop' | 'song' | 'rec'
@@ -180,7 +181,7 @@ export function SongMaker({ mult, award, track, onExit }) {
   const [take, setTake] = useState(null); // { url, ext }
   const [withMic, setWithMic] = useState(false);
   const [topic, setTopic] = useState('');
-  const analyser = useRef(null), wave = useRef(null);
+  const analyser = useRef(null);
   const E = useRef(null), sched = useRef(null), songRef = useRef(song), recRef = useRef(null), micRef = useRef(null);
   songRef.current = song;
   const pat = song[sec];
@@ -243,30 +244,6 @@ export function SongMaker({ mult, award, track, onExit }) {
     recRef.current = rec; rec.start(500);
   };
 
-  // live microphone wave while recording, so you can see it hears you
-  useEffect(() => {
-    if (play !== 'rec') return undefined;
-    let id; const buf = new Uint8Array(1024);
-    const draw = () => {
-      const cv = wave.current, an = analyser.current;
-      if (cv && an) {
-        const x = cv.getContext('2d'), W = (cv.width = cv.clientWidth * 2), H = (cv.height = cv.clientHeight * 2);
-        an.getByteTimeDomainData(buf);
-        let peak = 0; for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128));
-        const lvl = Math.min(1, peak / 70);
-        x.clearRect(0, 0, W, H);
-        x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = lvl > 0.08 ? '#fff' : 'rgba(255,255,255,.45)'; x.shadowColor = '#fff'; x.shadowBlur = lvl * 30;
-        x.beginPath();
-        for (let i = 0; i < buf.length; i += 8) { const px = (i / buf.length) * W, py = H / 2 + ((buf[i] - 128) / 128) * H * 1.6; i ? x.lineTo(px, py) : x.moveTo(px, py); }
-        x.stroke();
-        cv.parentElement.style.setProperty('--lvl', lvl.toFixed(2));
-      }
-      id = requestAnimationFrame(draw);
-    };
-    id = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(id);
-  }, [play]);
-
   const toggle = (row, i) => setPat((p) => ({ ...p, [row]: p[row].map((v, k) => (k === i ? (v ? 0 : 1) : v)) }));
   const toggleMel = (r, i) => setPat((p) => ({ ...p, mel: p.mel.map((v, k) => (k === i ? (v === r ? -1 : r) : v)) }));
   const changeConcept = (k) => { const c = CONCEPTS[k]; setSong((s) => ({ ...s, concept: k, bpm: c.bpm, lead: c.lead })); };
@@ -290,7 +267,7 @@ export function SongMaker({ mult, award, track, onExit }) {
 
   return (
     <div className="wrap"><div className="play game-play sm" style={{ '--c1': c.c1, '--c2': c.c2 }}>
-      <div className="bar"><ExitButton onExit={() => { stop(); onExit(); }} /><span className="stat">🎤 Song Studio</span></div>
+      <div className="bar"><button className="stat" style={{ border: '1px solid var(--line2)', background: 'none', minHeight: 40 }} onClick={() => { stop(); onExit(); }}>→ חזרה לשירים</button><span className="stat">🎹 Song Studio</span></div>
 
       <div className="sm-top">
         <Cover song={song} />
@@ -321,7 +298,7 @@ export function SongMaker({ mult, award, track, onExit }) {
           <small>{info.label}{play === 'rec' ? <span className="sm-recdot"> ● REC</span> : ''}</small>
           <div dir="auto">{lyricNow || '♪ ♪ ♪'}</div>
           {play === 'rec' && (analyser.current
-            ? <div className="sm-wave"><span>🎙️</span><canvas ref={wave} /><b className="sm-lvl"><i /></b></div>
+            ? <MicWave analyser={analyser} />
             : <div className="sm-wave none">מקליטים את הביט (בלי מיקרופון)</div>)}
           <i style={{ width: `${((pos.bar + (pos.step + 1) / STEPS) / SONG_BARS) * 100}%` }} />
         </div>
@@ -385,6 +362,7 @@ export function SongMaker({ mult, award, track, onExit }) {
           <div className="sm-take">
             <audio controls src={take.url} />
             <a className="btn cyan" href={take.url} download={`${song.title || 'song'} - ${song.artist || 'POCA LAND'}.${take.ext}`}>⬇ הורדה</a>
+            {onUpload && <button className="btn violet" onClick={async () => onUpload({ blob: await fetch(take.url).then((r) => r.blob()), ext: take.ext, title: song.title, artist: song.artist, c1: c.c1, c2: c.c2, coverBlob: await drawCover(song.title, song.artist, c.c1, c.c2) })}>📤 העלאה לאתר</button>}
           </div>
         )}
       </div>

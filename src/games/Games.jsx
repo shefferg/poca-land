@@ -8,11 +8,9 @@ import { Rhythm } from './Rhythm.jsx';
 import { Catch } from './Catch.jsx';
 import { Highway } from './Highway.jsx';
 import { Dance } from './Dance.jsx';
-import { SongMaker } from './SongMaker.jsx';
 
 // The games arcade: one big colorful machine-card per game.
 const GAMES = [
-  { id: 'song', name: 'Song Studio', tag: 'יוצרים שיר K-pop משלך — ביט, מנגינה, מילים ועטיפה, ושרים עליו!', art: ['🎤', '🎹', '💿'], c1: '#FFC94D', c2: '#FF3D8B', info: '5 סגנונות · קריוקי · הקלטה והורדה', comp: SongMaker, isNew: true },
   { id: 'dance', name: 'Dance Studio', tag: 'רוקדים עם הדמות — רואים מראש את התנועות הבאות, כמו ב-Just Dance', art: ['💃', '🕺', '✨'], c1: '#FF5C9E', c2: '#FFC94D', info: '2 ריקודים · ביט מקורי · מראה במצלמה', comp: Dance, isNew: true },
   { id: 'stage', name: 'Neon Stage', tag: 'התווים מגיעים אלייך על כביש ניאון — לחצו בקצב של ביט K-pop', art: ['🎤', '🎶', '💜'], c1: '#7B2FF7', c2: '#FF3D8B', info: 'כ-50 שניות · ביט מקורי עם סאונד', comp: Highway, isNew: true },
   { id: 'mv', name: 'איזה קליפ זה?', tag: 'תמונה מתוך קליפ — נחשו איזה שיר!', art: ['🎬', '📺', '✨'], c1: '#FF3D8B', c2: '#7B2FF7', info: '10 סיבובים · בונוס מהירות', comp: GuessMV, isNew: true },

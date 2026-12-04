@@ -4,6 +4,7 @@ import { RARITIES, VERSIONS } from '../data.js';
 import { hasImage, mediaIds, cardImage } from '../images.js';
 import { LIVE_CARDS, LIVE_GROUPS } from '../live.js';
 import { packImage } from '../packs.js';
+import { SONGS } from '../songs.js';
 
 // Admin mode: approve or reject cards people sent to the site. The password is checked by the upload worker.
 const KEY = 'pocaland-admin';
@@ -17,6 +18,17 @@ const call = async (action, pw, body) => {
 };
 
 // GitHub serves files that aren't on the site yet as plain downloads, which browsers won't play — so load it and play it from memory
+function PendingAudio({ src }) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    let u, alive = true;
+    const type = /\.mp3$/.test(src) ? 'audio/mpeg' : /\.m4a$/.test(src) ? 'audio/mp4' : /\.ogg$/.test(src) ? 'audio/ogg' : /\.wav$/.test(src) ? 'audio/wav' : 'audio/webm';
+    fetch(src).then((r) => r.blob()).then((b) => { if (!alive) return; u = URL.createObjectURL(new Blob([b], { type })); setUrl(u); }).catch(() => {});
+    return () => { alive = false; if (u) URL.revokeObjectURL(u); };
+  }, [src]);
+  return url ? <audio controls src={url} className="admin-audio" /> : <small>טוען שיר…</small>;
+}
+
 function PendingVideo({ src }) {
   const [url, setUrl] = useState(null);
   useEffect(() => {
@@ -98,7 +110,7 @@ export function Admin({ onClose }) {
   const [askDel, setAskDel] = useState(null);
   const [delErr, setDelErr] = useState({}); // id → why deleting failed
   const [same, setSame] = useState({}); // pr → id of a card on the site that looks the same
-  useEffect(() => { (list || []).forEach((it) => { if (same[it.pr] === undefined && !/\.(mp4|webm)$/.test(it.image)) { setSame((x) => ({ ...x, [it.pr]: null })); findSame(it.image).then((id) => setSame((x) => ({ ...x, [it.pr]: id || false }))); } }); }, [list]); // eslint-disable-line
+  useEffect(() => { (list || []).forEach((it) => { if (same[it.pr] === undefined && it.kind !== 'song' && !/\.(mp4|webm)$/.test(it.image)) { setSame((x) => ({ ...x, [it.pr]: null })); findSame(it.image).then((id) => setSame((x) => ({ ...x, [it.pr]: id || false }))); } }); }, [list]); // eslint-disable-line
   const [at, setAt] = useState('');
 
   const load = async (p = pw) => {
@@ -150,8 +162,27 @@ export function Admin({ onClose }) {
               <button className={tab === 'pending' ? 'on' : ''} onClick={() => setTab('pending')}>מחכים לאישור{list?.length ? ` (${list.length})` : ''}</button>
               <button className={tab === 'site' ? 'on' : ''} onClick={() => setTab('site')}>קלפים באתר</button>
               <button className={tab === 'packs' ? 'on' : ''} onClick={() => setTab('packs')}>תמונות חבילות</button>
+              <button className={tab === 'songs' ? 'on' : ''} onClick={() => setTab('songs')}>שירים</button>
             </div>
-            {tab === 'packs' ? (
+            {tab === 'songs' ? (
+              <div className="admin-list">
+                {msg && <p className="note admin-msg">{msg}</p>}
+                {!SONGS.filter((x) => !gone[x.id]).length && <p className="note">עוד אין שירים באתר.</p>}
+                {SONGS.filter((x) => !gone[x.id]).map((x) => (
+                  <div key={x.id} className="admin-item">
+                    {x.cover ? <img src={x.cover} alt="" /> : <div className="admin-vload">♪</div>}
+                    <div className="admin-info">
+                      <b dir="auto">{x.title}</b><span dir="auto">{x.yt ? `🎤 קאבר · ${x.artist}` : x.artist}</span><small>{x.by ? `מאת ${x.by} · ` : ''}{x.created}</small>
+                      <audio controls preload="none" src={x.audio} className="admin-audio" />
+                      {askDel === x.id
+                        ? <span className="admin-del-ask"><button className="btn pink" disabled={!!busy[x.id]} onClick={() => del({ id: x.id, member: x.title, vname: 'שיר' })}>{busy[x.id] ? '…' : 'כן, למחוק'}</button><button className="btn ghost" onClick={() => setAskDel(null)}>לא</button></span>
+                        : <button className="btn ghost admin-del" onClick={() => setAskDel(x.id)}>🗑 מחיקת השיר</button>}
+                      {delErr[x.id] && <small className="admin-dup">{delErr[x.id]}</small>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : tab === 'packs' ? (
               <div className="admin-list">
                 <p className="note">תמונה של כל הלהקה יחד — מופיעה על החבילה. התמונה עולה ישר לאתר (בלי אישור נוסף).</p>
                 {[...LIVE_GROUPS].sort((a, b) => !!packImage(a.id) - !!packImage(b.id)).map((g) => <PackRow key={g.id} g={g} pw={pw} />)}
@@ -187,14 +218,16 @@ export function Admin({ onClose }) {
             <div className="admin-list">
               {list?.map((it) => (
                 <div key={it.pr} className="admin-item">
-                  {it.video || /\.(mp4|webm)$/.test(it.image) ? <PendingVideo src={it.image} /> : <img src={it.image} alt="" />}
+                  {it.kind === 'song' ? (it.image ? <img src={it.image} alt="" /> : <div className="admin-vload">♪</div>) : it.video || /\.(mp4|webm)$/.test(it.image) ? <PendingVideo src={it.image} /> : <img src={it.image} alt="" />}
                   <div className="admin-info">
                     <b dir="auto">{it.member || it.title}</b>
                     <span dir="auto">{it.group}</span>
-                    <small>קלף {it.id}{it.by ? ` · מאת ${it.by}` : ''}</small>
+                    <small>{it.kind === 'song' ? (it.yt ? '🎤 קאבר' : '🎵 שיר') : `קלף ${it.id}`}{it.by ? ` · מאת ${it.by}` : ''}</small>
+                    {it.kind === 'song' && <PendingAudio src={it.audio} />}
+                    {it.kind === 'song' && it.yt && <a className="note" href={`https://www.youtube.com/watch?v=${it.yt}&t=${Math.floor(it.ytStart || 0)}`} target="_blank" rel="noopener noreferrer">השיר המקורי ביוטיוב ↗</a>}
                     {it.credit && <small dir="auto">קרדיט: {it.credit}</small>}
                     {same[it.pr] && <small className="admin-dup">⚠️ נראה כמו קלף שכבר קיים באתר ({same[it.pr]})</small>}
-                    {(() => {
+                    {it.kind !== 'song' && (() => {
                       const sl = slotOf(it.id);
                       if (!sl || sl.j === 7) return <small className="admin-r" style={{ color: RARITIES[4].color }}>נדירות: {RARITIES[4].label} (סרטון)</small>;
                       const cur = VERSIONS[sl.j].r, val = rar[it.pr] ?? cur;

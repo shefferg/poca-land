@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ARTISTS } from '../videos.js';
 import { Result, ExitButton } from './Common.jsx';
+import { loadYT } from '../yt.js';
 import { loadPose, armsFromLandmarks, matchScore, BONES } from './pose.js';
 
 /* ===== The dancer: a simple figure moved by joint angles =====
@@ -126,16 +127,6 @@ export const REAL_DANCES = [
   { id: 'meovv-gohard', artist: 'MEOVV', song: 'GO HARD', yt: 'OgsumxDAwQQ', color: '#E8E6F0', base: 120 },
   { id: 'tuide-sunkiss', artist: 'TUIDE', song: 'SUN KISS', yt: 'lZRhPhbOIzw', color: '#5CD6E8', base: 120 },
 ];
-let ytApi = null;
-function loadYT() {
-  if (!ytApi) ytApi = new Promise((res) => {
-    if (window.YT?.Player) { res(window.YT); return; }
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => { prev?.(); res(window.YT); };
-    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
-  });
-  return ytApi;
-}
 
 export function Dance({ mult, award, track, onExit, onAgain }) {
   const [phase, setPhase] = useState('pick'); // pick → play → done

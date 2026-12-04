@@ -4,6 +4,7 @@ export const Icon = {
   album: (p) => <svg width="22" height="22" viewBox="0 0 24 24" {...base} {...p}><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>,
   games: (p) => <svg width="22" height="22" viewBox="0 0 24 24" {...base} {...p}><path d="M6 9h12a3 3 0 0 1 3 3v3a3 3 0 0 1-5.2 2L14 15h-4l-1.8 2A3 3 0 0 1 3 15v-3a3 3 0 0 1 3-3zM8 11v3M6.5 12.5h3M16 12h.01M18 14h.01" /></svg>,
   packs: (p) => <svg width="22" height="22" viewBox="0 0 24 24" {...base} {...p}><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5zM3 7.5L12 12l9-4.5M12 12v9" /></svg>,
+  mic: (p) => <svg width="22" height="22" viewBox="0 0 24 24" {...base} {...p}><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" /></svg>,
   listen: (p) => <svg width="22" height="22" viewBox="0 0 24 24" {...base} {...p}><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" /></svg>,
   event: (p) => <svg width="22" height="22" viewBox="0 0 24 24" {...base} {...p}><path d="M12 3l2.2 4.5 4.9.7-3.6 3.5.9 4.9L12 14.3l-4.4 2.3.9-4.9L4.9 8.2l4.9-.7z" /><path d="M5 21h14" /></svg>,
   shop: (p) => <svg width="22" height="22" viewBox="0 0 24 24" {...base} {...p}><circle cx="12" cy="9" r="6" /><path d="M6 9h12M8 15l-1 6h10l-1-6M11 18h2" /></svg>,

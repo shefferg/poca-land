@@ -12,6 +12,7 @@ import { CardModal } from './components/Cards.jsx';
 import { Listen } from './components/Listen.jsx';
 import { Help } from './components/Help.jsx';
 import { Admin } from './components/Admin.jsx';
+import { Songs } from './components/Songs.jsx';
 import { Games } from './games/Games.jsx';
 import { Events } from './components/Events.jsx';
 
@@ -19,6 +20,7 @@ import { Events } from './components/Events.jsx';
 const TABS = [
   { id: 'listen', label: 'מוזיקה', title: 'מוזיקה וקליפים', icon: Icon.listen },
   { id: 'games', label: 'משחקים', title: 'משחקים', icon: Icon.games },
+  { id: 'songs', label: 'שירים', title: 'שירים של מעריצים', icon: Icon.mic },
   { id: 'album', label: 'אלבום', title: 'האלבום שלי', icon: Icon.album },
   { id: 'packs', label: 'חבילות', title: 'חבילות', icon: Icon.packs },
   { id: 'shop', label: 'חנות', title: 'חנות', icon: Icon.shop },
@@ -100,6 +102,7 @@ export default function App() {
         {tab === 'packs' && <Packs game={game} onPreview={previewPack} />}
         {tab === 'album' && <Album key={albumStart || 'a'} start={albumStart} game={game} onOpen={(card) => setModal({ card })} onPacks={() => setTab('packs')} onToggleBias={(k) => setGame(store.toggleBias(ref.current, k))} />}
         {tab === 'games' && <Games game={game} mult={mult} award={award} track={track} />}
+        {tab === 'songs' && <Songs mult={mult} award={award} track={track} />}
         {tab === 'events' && <Events game={game} onClaim={(ev, m) => setGame(store.claimMission(ref.current, ev, m))} onOpenCard={(card) => setModal({ card })} />}
         {tab === 'listen' && <Listen game={game} />}
       </main>

@@ -3,12 +3,34 @@
 // Nothing goes live until the site owner merges the Pull Request.
 // Secrets: GITHUB_TOKEN (fine-grained token, only for this repo: Contents + Pull requests = Read and write)
 //          ADMIN_PASSWORD (the password for admin mode on the site, where uploads are approved or rejected).
+import { DurableObject } from 'cloudflare:workers';
+
+// Song ratings: one small SQLite database (a Durable Object) holding every vote
+export class Ratings extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS votes (song TEXT NOT NULL, voter TEXT NOT NULL, stars INTEGER NOT NULL, at INTEGER, PRIMARY KEY (song, voter))');
+  }
+  rate(song, voter, stars) {
+    this.ctx.storage.sql.exec('INSERT INTO votes (song, voter, stars, at) VALUES (?, ?, ?, ?) ON CONFLICT (song, voter) DO UPDATE SET stars = excluded.stars, at = excluded.at', song, voter, stars, Date.now());
+    return this.all();
+  }
+  all() {
+    const outp = {};
+    for (const r of this.ctx.storage.sql.exec('SELECT song, AVG(stars) AS a, COUNT(*) AS n FROM votes GROUP BY song')) outp[r.song] = { avg: Math.round(r.a * 10) / 10, n: r.n };
+    return outp;
+  }
+}
+
 const REPO = 'shefferg/poca-land';
 const BRANCH = 'main';
 const ORIGINS = ['https://shefferg.github.io', 'http://localhost:4173', 'http://localhost:5173'];
 const SLOTS = [0, 1, 2, 3, 4, 5, 6];
 const RARITY_SLOTS = { 0: [0, 1, 2], 1: [3, 4], 2: [5], 3: [6] }; // רגיל, נדיר, נדיר מאוד, אגדי (must match VERSIONS in src/data.js) // card versions a photo can fill (7 is the video-only aegyo card)
 const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const AUDIO = ['mp3', 'm4a', 'webm', 'ogg', 'wav'];
+const audioOk = (ext, h) => ({ mp3: /^ID3/.test(h) || (h.charCodeAt(0) === 0xff && (h.charCodeAt(1) & 0xe0) === 0xe0), m4a: h.slice(4, 8) === 'ftyp', webm: h.charCodeAt(0) === 0x1a && h.charCodeAt(1) === 0x45, ogg: h.startsWith('OggS'), wav: h.startsWith('RIFF') })[ext];
+const imageOk = (ext, h) => ({ jpg: h.charCodeAt(0) === 0xff && h.charCodeAt(1) === 0xd8, png: h.charCodeAt(0) === 0x89 && h.slice(1, 4) === 'PNG' })[ext];
 
 const safeEqual = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
@@ -25,7 +47,54 @@ export default {
       ...opt, headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'User-Agent': 'poca-land-upload', Accept: 'application/vnd.github+json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }
     });
     const action = new URL(req.url).searchParams.get('action');
+    const ratings = () => env.RATINGS.get(env.RATINGS.idFromName('main'));
     try {
+      // ---- public: song ratings ----
+      if (action === 'ratings') return out({ ok: true, ratings: await ratings().all() });
+      if (action === 'rate') {
+        const { song, voter, stars } = await req.json();
+        if (!/^song-\d{10,16}$/.test(String(song)) || !/^[a-z0-9]{8,40}$/.test(String(voter)) || ![1, 2, 3, 4, 5].includes(stars)) return out({ error: 'bad-vote' }, 400);
+        return out({ ok: true, ratings: await ratings().rate(song, voter, stars) });
+      }
+      // ---- public: send a song (audio + cover) for approval ----
+      if (action === 'song') {
+        const j = await req.json();
+        if (j.website) return out({ ok: true });
+        const clean = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+        const title = clean(j.title, 40), artist = clean(j.artist, 30), by = clean(j.by, 30);
+        if (!title) return out({ error: 'no-title' }, 400);
+        const ext = String(j.audio?.ext || ''), data = String(j.audio?.b64 || '').replace(/[^A-Za-z0-9+/=]/g, '');
+        if (!AUDIO.includes(ext) || !data) return out({ error: 'bad-audio' }, 400);
+        if (data.length > 14_000_000) return out({ error: 'too-big' }, 400);
+        if (!audioOk(ext, atob(data.slice(0, 16)))) return out({ error: 'bad-audio' }, 400);
+        let cover = null;
+        if (j.cover?.b64) {
+          const cext = String(j.cover.ext || ''), cdata = String(j.cover.b64).replace(/[^A-Za-z0-9+/=]/g, '');
+          if (!['jpg', 'png'].includes(cext) || cdata.length > 2_000_000 || !imageOk(cext, atob(cdata.slice(0, 8)))) return out({ error: 'bad-cover' }, 400);
+          cover = { ext: cext, data: cdata };
+        }
+        const id = `song-${Date.now()}`, branch = `upload/${id}`;
+        const head = await (await gh(`/git/ref/heads/${BRANCH}`)).json();
+        const mk = await gh('/git/refs', { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: head.object.sha }) });
+        if (!mk.ok) return out({ error: 'github', step: 'branch', status: mk.status }, 502);
+        const put = async (name, content, msg) => gh(`/contents/src/songs/${name}`, { method: 'PUT', body: `{"message":${JSON.stringify(msg)},"branch":${JSON.stringify(branch)},"content":"${content}"}` });
+        let r = await put(`${id}.${ext}`, data, `New song: ${title}`);
+        if (!r.ok) return out({ error: 'github', step: 'audio', status: r.status }, 502);
+        if (cover) await put(`${id}.cover.${cover.ext}`, cover.data, `Cover for ${title}`);
+        // a cover of an existing song: the singer's voice plays together with the YouTube clip
+        const yt = /^[A-Za-z0-9_-]{11}$/.test(String(j.yt || '')) ? String(j.yt) : null;
+        const ytStart = yt ? Math.max(0, Math.min(3600, Number(j.ytStart) || 0)) : undefined;
+        const meta = { title, artist, by, created: new Date().toISOString().slice(0, 10), ...(yt ? { yt, ytStart: Math.round(ytStart * 100) / 100 } : {}) };
+        r = await put(`${id}.json`, b64(new TextEncoder().encode(JSON.stringify(meta, null, 2))), `Song info: ${title}`);
+        const raw = `https://raw.githubusercontent.com/${REPO}/${branch}/src/songs`;
+        const pr = await gh('/pulls', { method: 'POST', body: JSON.stringify({
+          title: `${yt ? 'קאבר' : 'שיר חדש'}: ${title}${artist ? ` (${artist})` : ''}`, head: branch, base: BRANCH,
+          body: `**${title}**${artist ? ` · ${artist}` : ''}${by ? `\nהועלה על ידי: ${by}` : ''}\n\n[▶ השיר](${raw}/${id}.${ext})\n\nמאשרים או דוחים במצב מנהל באתר.\n<!--poca ${JSON.stringify({ kind: 'song', member: title, group: artist, by, ext, coverExt: cover?.ext || null, yt, ytStart })}-->`
+        }) });
+        if (!pr.ok) return out({ error: 'github', step: 'pr', status: pr.status }, 502);
+        return out({ ok: true, id });
+      }
+
       // ---- admin mode: list / approve / reject waiting cards ----
       if (action) {
         const pw = req.headers.get('X-Admin-Password') || '';
@@ -37,8 +106,9 @@ export default {
           if (!r.ok) return out({ error: 'github', status: r.status }, 502);
           const list = (await r.json()).filter((p) => p.head?.ref?.startsWith('upload/')).map((p) => {
             let meta = {}; try { meta = JSON.parse((/<!--poca (.*?)-->/.exec(p.body || '') || [])[1] || '{}'); } catch (e) { /* */ }
-            const id = p.head.ref.slice(7);
-            return { pr: p.number, id, title: p.title, ...meta, image: `https://raw.githubusercontent.com/${REPO}/${p.head.ref}/src/cards/${id}.${meta.ext || 'jpg'}`, created: p.created_at };
+            const id = p.head.ref.slice(7), base = `https://raw.githubusercontent.com/${REPO}/${p.head.ref}/src`;
+            if (meta.kind === 'song') return { pr: p.number, id, title: p.title, ...meta, audio: `${base}/songs/${id}.${meta.ext}`, image: meta.coverExt ? `${base}/songs/${id}.cover.${meta.coverExt}` : null, created: p.created_at };
+            return { pr: p.number, id, title: p.title, ...meta, image: `${base}/cards/${id}.${meta.ext || 'jpg'}`, created: p.created_at };
           });
           return out({ ok: true, list });
         }
@@ -105,13 +175,14 @@ export default {
         if (action === 'delete') {
           // remove a card that's already on the site (its photo/video and credit file)
           const { id } = await req.json();
-          if (!/^([a-z0-9]+-\d{1,2}-\d|aegyo-[a-z0-9]+-\d{1,2})$/.test(String(id))) return out({ error: 'bad-id' }, 400);
-          const ls = await gh(`/contents/src/cards?ref=${BRANCH}`);
+          if (!/^([a-z0-9]+-\d{1,2}-\d|aegyo-[a-z0-9]+-\d{1,2}|song-\d{10,16})$/.test(String(id))) return out({ error: 'bad-id' }, 400);
+          const dir = String(id).startsWith('song-') ? 'songs' : 'cards';
+          const ls = await gh(`/contents/src/${dir}?ref=${BRANCH}`);
           if (!ls.ok) return out({ error: 'github', status: ls.status }, 502);
           const files = (await ls.json()).filter((x) => x.name.startsWith(`${id}.`));
           if (!files.length) return out({ error: 'not-found' }, 404);
           for (const fl of files) {
-            const d = await gh(`/contents/src/cards/${fl.name}`, { method: 'DELETE', body: JSON.stringify({ message: `Remove card ${id} (admin)`, sha: fl.sha, branch: BRANCH }) });
+            const d = await gh(`/contents/src/${dir}/${fl.name}`, { method: 'DELETE', body: JSON.stringify({ message: `Remove ${dir === 'songs' ? 'song' : 'card'} ${id} (admin)`, sha: fl.sha, branch: BRANCH }) });
             if (!d.ok) return out({ error: 'delete-failed', status: d.status }, 502);
           }
           return out({ ok: true });

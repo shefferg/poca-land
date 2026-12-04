@@ -4,3 +4,12 @@ name = "poca-upload"
 main = "upload-worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+
+# Song ratings live in a small SQLite database (Durable Object) — created automatically on deploy
+[[durable_objects.bindings]]
+name = "RATINGS"
+class_name = "Ratings"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Ratings"]
