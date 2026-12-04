@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { loadYT, ytId } from '../yt.js';
 import { VIDEOS, ARTISTS } from '../videos.js';
 import { MicWave } from './MicWave.jsx';
+import { bidi } from '../songs.js';
 
 // Sing a cover: pick a song from YouTube, sing along, and only your voice is recorded.
 // Later the site plays your voice together with the YouTube clip, from the same moment.
@@ -14,6 +15,22 @@ export function CoverRecorder({ onBack, onUpload }) {
   const [msg, setMsg] = useState('');
   const [take, setTake] = useState(null); // { blob, url, ext, ytStart }
   const takeRef = useRef(null); takeRef.current = take;
+  // karaoke: lyrics the singer pastes (kept only in this browser, per clip) shown line by line in time with the clip
+  const [lyrics, setLyrics] = useState('');
+  const [secs, setSecs] = useState(4);
+  const [shift, setShift] = useState(0);
+  const [, setTick] = useState(0);
+  const lines = lyrics.split('\n').map((l) => l.trim()).filter(Boolean);
+  useEffect(() => { if (!id) return; try { setLyrics(localStorage.getItem(`pocaland-lyrics-${id}`) || ''); } catch (e) { setLyrics(''); } setShift(0); }, [id]);
+  const saveLyrics = (v) => { setLyrics(v); try { localStorage.setItem(`pocaland-lyrics-${id}`, v); } catch (e) { /* */ } };
+  useEffect(() => {
+    if (!(state === 'rec' || state === 'starting' || listening)) return undefined;
+    let r; const loop = () => { setTick((x) => x + 1); r = requestAnimationFrame(loop); }; r = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(r);
+  }); // eslint-disable-line
+  const [listening, setListening] = useState(false);
+  let lineNow = -1;
+  try { if (lines.length && player.current?.getCurrentTime && (state === 'rec' || listening)) lineNow = Math.max(0, Math.min(lines.length - 1, Math.floor((player.current.getCurrentTime() - (take?.ytStart ?? startAt.current)) / secs) + shift)); } catch (e) { /* */ }
   const box = useRef(null), player = useRef(null), rec = useRef(null), mic = useRef(null), ac = useRef(null), an = useRef(null), startAt = useRef(0), voice = useRef(null);
 
   const choices = ARTISTS.flatMap((a) => (VIDEOS[a.key] || []).map(([v, t]) => ({ v, t, a: a.name })));
@@ -68,11 +85,11 @@ export function CoverRecorder({ onBack, onUpload }) {
       setTake({ blob, url: URL.createObjectURL(blob), ext: mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm', ytStart: startAt.current });
       setState('done'); stRef.current = 'done'; cleanup();
     };
-    rec.current = r; setState('starting'); stRef.current = 'starting';
+    rec.current = r; setState('starting'); stRef.current = 'starting'; setShift(0); setListening(false);
     player.current.playVideo();
   };
   const stop = () => { if (rec.current && rec.current.state !== 'inactive') rec.current.stop(); try { player.current.pauseVideo(); } catch (e) { /* */ } };
-  const listen = () => { stRef.current = 'listen'; player.current.seekTo(take.ytStart, true); player.current.playVideo(); };
+  const listen = () => { setListening(true); setShift(0); stRef.current = 'listen'; player.current.seekTo(take.ytStart, true); player.current.playVideo(); };
 
   return (
     <div className="wrap"><div className="play game-play cr">
@@ -89,8 +106,26 @@ export function CoverRecorder({ onBack, onUpload }) {
         <input dir="ltr" placeholder="הדביקו לינק מיוטיוב" value={link} onChange={(e) => { setLink(e.target.value); const v = ytId(e.target.value); if (v) { setPick(''); choose(v); } }} />
         {link && !ytId(link) && <small className="warn">זה לא נראה כמו לינק של יוטיוב</small>}
       </div>
+      {id && info.title && (
+        <div className="cr-inst">
+          <span>🎵 רוצים רק את המוזיקה, בלי השירה? יש ביוטיוב גרסאות Instrumental / Karaoke לרוב השירים:</span>
+          <a className="btn ghost" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${info.title.replace(/\(.*?\)|\[.*?\]|official|m\/v|mv/gi, '').trim()} ${info.artist.replace(/ - Topic|LABELS|official/gi, '').trim()} instrumental`)}`} target="_blank" rel="noopener noreferrer">🔎 חיפוש גרסה בלי שירה ↗</a>
+          <small>מעתיקים את הלינק של הגרסה שמצאתם ומדביקים אותו למעלה.</small>
+        </div>
+      )}
       {id && (
         <>
+          {lines.length > 0 && (state === 'rec' || state === 'starting' || listening) && (
+            <div className="cr-karaoke" onClick={() => setShift((x) => x + 1)} title="לחיצה = השורה הבאה">
+              <div className="cr-k-now" dir={bidi(lines[Math.max(0, lineNow)])} key={lineNow}>{lines[Math.max(0, lineNow)]}</div>
+              {lines[Math.max(0, lineNow) + 1] && <div className="cr-k-next" dir={bidi(lines[Math.max(0, lineNow) + 1])}>{lines[Math.max(0, lineNow) + 1]}</div>}
+              <div className="cr-k-ctrl" onClick={(e) => e.stopPropagation()}>
+                <button onClick={() => setShift((x) => x - 1)}>⏮</button>
+                <span>שורה {Math.max(0, lineNow) + 1}/{lines.length}</span>
+                <button onClick={() => setShift((x) => x + 1)}>⏭</button>
+              </div>
+            </div>
+          )}
           <div className={`cr-stage ${state === 'rec' ? 'rec' : ''}`}>
             <div className="cr-video" ref={box} />
             {state === 'rec' && <div className="cr-recbar"><span className="sm-recdot">● REC</span><MicWave analyser={an} /></div>}
@@ -103,6 +138,13 @@ export function CoverRecorder({ onBack, onUpload }) {
             {state === 'starting' && <span className="note">מתחילים… (אם הקליפ לא מתחיל, לחצו עליו ▶)</span>}
           </div>
           {msg && <p className="warn">{msg}</p>}
+          <details className="cr-lyrics">
+            <summary>📝 מילים לקריוקי {lines.length ? `(${lines.length} שורות)` : ''}</summary>
+            <p className="note">הדביקו כאן את מילות השיר (שורה בכל שורה). בזמן השירה הן יופיעו אחת אחרי השנייה מעל הקליפ. המילים נשמרות רק אצלך בדפדפן.</p>
+            <textarea dir="rtl" className="bidi" rows={6} value={lyrics} onChange={(e) => saveLyrics(e.target.value)} placeholder="מדביקים את המילים כאן…" />
+            <label className="sm-bpm">⏱ כל שורה: {secs} שניות<input type="range" min="1.5" max="10" step="0.5" value={secs} onChange={(e) => setSecs(+e.target.value)} /></label>
+            <small className="note">בזמן השירה: ⏭ / לחיצה על המילים = שורה הבאה, ⏮ = שורה אחורה.</small>
+          </details>
           {take && state === 'done' && (
             <div className="cr-take">
               <h3>🎧 הביצוע שלך</h3>
