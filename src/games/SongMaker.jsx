@@ -164,7 +164,7 @@ function Cover({ song, size = 120 }) {
       <rect width="120" height="120" rx="10" fill={`url(#cg-${song.id})`} />
       {[...Array(7)].map((_, i) => <circle key={i} cx={(i * 37) % 120} cy={(i * 53 + 20) % 120} r={6 + (i % 3) * 5} fill="#fff" opacity="0.13" />)}
       <text x="60" y="62" textAnchor="middle" fontSize="40">{c.emoji}</text>
-      <text x="60" y="92" textAnchor="middle" fontSize="11" fontWeight="900" fill="#fff" style={{ letterSpacing: 0.5 }}>{(song.title || '').slice(0, 16)}</text>
+      <text x="60" y="92" textAnchor="middle" fontSize="11" fontWeight="900" fill="#fff" direction={bidi(song.title)} unicodeBidi="embed" style={{ letterSpacing: 0.5 }}>{(song.title || '').slice(0, 16)}</text>
       <text x="60" y="106" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fff" opacity="0.85">{(song.artist || '').slice(0, 20)}</text>
       <rect x="6" y="6" width="34" height="11" rx="5.5" fill="#fff" opacity="0.9" /><text x="23" y="14" textAnchor="middle" fontSize="6.5" fontWeight="900" fill="#14111d">NEW</text>
     </svg>
@@ -247,7 +247,12 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
   const toggle = (row, i) => setPat((p) => ({ ...p, [row]: p[row].map((v, k) => (k === i ? (v ? 0 : 1) : v)) }));
   const toggleMel = (r, i) => setPat((p) => ({ ...p, mel: p.mel.map((v, k) => (k === i ? (v === r ? -1 : r) : v)) }));
   const changeConcept = (k) => { const c = CONCEPTS[k]; setSong((s) => ({ ...s, concept: k, bpm: c.bpm, lead: c.lead })); };
-  const surprise = () => setPat(() => makePattern(song.concept, sec === 'chorus'));
+  // the dice: a new melody, or a new beat, for the part being edited (the other half stays as it is)
+  const newMelody = () => setPat((p) => ({ ...p, mel: makePattern(song.concept, sec === 'chorus').mel }));
+  const newBeat = () => setPat((p) => { const n = makePattern(song.concept, sec === 'chorus'); return { ...n, mel: p.mel }; });
+  const clearMelody = () => setPat((p) => ({ ...p, mel: Array(STEPS).fill(-1) }));
+  const clearBeat = () => setPat((p) => ({ ...empty(), mel: p.mel }));
+  const partName = sec === 'chorus' ? 'הפזמון' : 'הבית';
   const allNew = () => { stop(); setTake(null); setSong(newSong(song.concept)); };
 
   const notes = song.verse.mel.filter((x) => x >= 0).length + song.chorus.mel.filter((x) => x >= 0).length;
@@ -277,6 +282,7 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
         </div>
       </div>
 
+      <div className="sm-step"><b>🎨 סגנון השיר</b><small>קובע את האווירה: קצב, אקורדים, ביט וצליל</small></div>
       <div className="sm-concepts">
         {Object.entries(CONCEPTS).map(([k, x]) => (
           <button key={k} className={song.concept === k ? 'on' : ''} style={{ '--a': x.c1, '--b': x.c2 }} onClick={() => changeConcept(k)}>{x.emoji} {x.name}</button>
@@ -286,8 +292,7 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
       <div className="sm-transport">
         {play ? <button className="btn pink" onClick={stop}>⏹ עצירה</button> : (
           <>
-            <button className="btn pink" onClick={() => start('loop')}>▶ {sec === 'chorus' ? 'הפזמון' : 'הבית'}</button>
-            <button className="btn cyan" onClick={() => start('song')}>🎶 כל השיר</button>
+            <button className="btn cyan" onClick={() => start('song')}>🎶 לנגן את כל השיר</button>
           </>
         )}
         <label className="sm-bpm">⏱ {song.bpm} BPM<input type="range" min="70" max="160" value={song.bpm} onChange={(e) => set({ bpm: +e.target.value })} /></label>
@@ -304,37 +309,53 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
         </div>
       )}
 
-      <div className="seg sm-sec">
-        <button className={sec === 'verse' ? 'on' : ''} onClick={() => setSec('verse')}>🎵 בית</button>
-        <button className={sec === 'chorus' ? 'on' : ''} onClick={() => setSec('chorus')}>🔥 פזמון</button>
+      <div className="sm-editing">
+        <span className="sm-editing-label">✏️ עורכים עכשיו את:</span>
+        <div className="sm-sectabs" role="tablist">
+          {[['verse', '🎵', 'הבית'], ['chorus', '🔥', 'הפזמון']].map(([k, e, l]) => (
+            <button key={k} role="tab" aria-selected={sec === k} className={`sm-sectab ${k} ${sec === k ? 'on' : ''}`} onClick={() => setSec(k)}>
+              <b>{e}</b><span>{l}</span>{sec === k && <i>✓</i>}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="sm-grid" dir="ltr">
-        <div className="sm-gridhead" dir="rtl">🎹 מנגינה <small>כל תו נשמע טוב — נסו!</small></div>
-        {[...Array(MEL_ROWS)].map((_, r) => (
-          <div key={`m${r}`} className="sm-line">
-            <div className="sm-label">{r === 0 ? '⬆ גבוה' : r === MEL_ROWS - 1 ? '⬇ נמוך' : ''}</div>
-            <div className="sm-cells">
-              {pat.mel.map((v, i) => <button key={i} className={`sm-cell mel ${v === r ? 'on' : ''} ${i % 4 === 0 ? 'beat' : ''} ${i === showStep ? 'now' : ''}`} style={{ '--h': `${300 - r * 28}` }} onClick={() => toggleMel(r, i)} aria-label={`מנגינה ${r + 1}, צעד ${i + 1}`} />)}
-            </div>
+      <div className={`sm-board ${sec}`}>
+        <div className="sm-board-title">{sec === 'chorus' ? '🔥' : '🎵'} {partName}</div>
+        <div className="sm-grid" dir="ltr">
+          <div className="sm-gridhead" dir="rtl">
+            <span>🎹 מנגינה <small>כל תו נשמע טוב — נסו!</small></span>
+            <label className="sm-lead">הצליל: <select value={song.lead} onChange={(e) => set({ lead: e.target.value })}>{Object.entries(LEADS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <span className="sm-head-btns"><button onClick={newMelody}>🎲 מנגינה חדשה</button><button onClick={clearMelody} aria-label="ניקוי המנגינה">🧽</button></span>
           </div>
-        ))}
-        <div className="sm-gridhead" dir="rtl">🥁 ביט</div>
-        {DRUM_ROWS.map(([row, label, emo, col]) => (
-          <div key={row} className="sm-line drum">
-            <div className="sm-label">{emo} {label}</div>
-            <div className="sm-cells">
-              {pat[row].map((v, i) => <button key={i} className={`sm-cell ${v ? 'on' : ''} ${i % 4 === 0 ? 'beat' : ''} ${i === showStep ? 'now' : ''}`} style={{ '--col': col }} onClick={() => toggle(row, i)} aria-label={`${label}, צעד ${i + 1}`} />)}
+          {[...Array(MEL_ROWS)].map((_, r) => (
+            <div key={`m${r}`} className="sm-line">
+              <div className="sm-label">{r === 0 ? '⬆ גבוה' : r === MEL_ROWS - 1 ? '⬇ נמוך' : ''}</div>
+              <div className="sm-cells">
+                {pat.mel.map((v, i) => <button key={i} className={`sm-cell mel ${v === r ? 'on' : ''} ${i % 4 === 0 ? 'beat' : ''} ${i === showStep ? 'now' : ''}`} style={{ '--h': `${300 - r * 28}` }} onClick={() => toggleMel(r, i)} aria-label={`מנגינה ${r + 1}, צעד ${i + 1}`} />)}
+              </div>
             </div>
+          ))}
+          <div className="sm-gridhead" dir="rtl">
+            <span>🥁 ביט</span>
+            <span className="sm-head-btns"><button onClick={newBeat}>🎲 ביט חדש</button><button onClick={clearBeat} aria-label="ניקוי הביט">🧽</button></span>
           </div>
-        ))}
+          {DRUM_ROWS.map(([row, label, emo, col]) => (
+            <div key={row} className="sm-line drum">
+              <div className="sm-label">{emo} {label}</div>
+              <div className="sm-cells">
+                {pat[row].map((v, i) => <button key={i} className={`sm-cell ${v ? 'on' : ''} ${i % 4 === 0 ? 'beat' : ''} ${i === showStep ? 'now' : ''}`} style={{ '--col': col }} onClick={() => toggle(row, i)} aria-label={`${label}, צעד ${i + 1}`} />)}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="sm-board-play">
+          {play === 'loop' ? <button className="btn ghost" onClick={stop}>⏹ עצירה</button> : <button className="btn ghost" disabled={!!play} onClick={() => start('loop')}>▶ להשמיע את {partName}</button>}
+        </div>
       </div>
 
       <div className="sm-tools">
-        <button className="btn ghost" onClick={surprise}>🎲 הפתעה ל{sec === 'chorus' ? 'פזמון' : 'בית'}</button>
-        <button className="btn ghost" onClick={() => setPat(() => empty())}>🧽 ניקוי</button>
-        <label>כלי: <select value={song.lead} onChange={(e) => set({ lead: e.target.value })}>{Object.entries(LEADS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className="sm-check"><input type="checkbox" checked={song.chords} onChange={(e) => set({ chords: e.target.checked })} /> אקורדים</label>
+        <label className="sm-check"><input type="checkbox" checked={song.chords} onChange={(e) => set({ chords: e.target.checked })} /> אקורדים ברקע</label>
       </div>
 
       <div className="sm-lyrics">
