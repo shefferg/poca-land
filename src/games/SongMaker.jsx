@@ -120,23 +120,38 @@ function writeLyrics(concept, lang = 'mix') {
 }
 
 // ---- the computer singer ----
-// The words are sung by the browser's speaking voice (pitched up, timed to each bar); an "ooh" voice made of sound
-// waves sings the melody notes with it. (Browsers don't let a page record the speaking voice — recordings get the "ooh".)
+// The studio voice is made of sound waves in the page (so it gets reverb and echo, blends with the music and is
+// recorded): it sings the melody on the vowels of the lyrics. Optional words come from the browser's speaking voice —
+// only a few words per line, and browsers don't let a page record that voice or add effects to it.
 const canSing = typeof window !== 'undefined' && 'speechSynthesis' in window;
-function voiceFor(line) {
-  const he = /[֐-׿]/.test(line), vs = window.speechSynthesis.getVoices();
-  const pick = (l) => vs.filter((v) => v.lang.toLowerCase().startsWith(l));
-  const list = he ? pick('he') : pick('en');
-  return { voice: list.find((v) => /female|zira|samantha|google/i.test(v.name)) || list[0] || null, lang: he ? 'he-IL' : 'en-US' };
+export const AI_VOICES = { girl: '👩 זמרת', boy: '👨 זמר', choir: '🎶 מקהלה', robot: '🤖 רובוט' };
+export function speechVoices(lang) {
+  if (!canSing) return [];
+  const vs = window.speechSynthesis.getVoices();
+  const want = lang === 'he' ? ['he'] : lang === 'en' ? ['en'] : ['he', 'en'];
+  return vs.filter((v) => want.some((w) => v.lang.toLowerCase().startsWith(w)));
 }
-function singLine(line, seconds, chorus) {
+function voiceFor(line, name) {
+  const he = /[֐-׿]/.test(line), vs = canSing ? window.speechSynthesis.getVoices() : [];
+  const fits = (v) => v.lang.toLowerCase().startsWith(he ? 'he' : 'en');
+  const chosen = vs.find((v) => v.name === name && fits(v));
+  return { voice: chosen || vs.find(fits) || null, lang: he ? 'he-IL' : 'en-US' };
+}
+const shortLine = (line, n) => line.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').split(/[,—!?.]/)[0].trim().split(/\s+/).slice(0, n).join(' ');
+function singLine(line, seconds, chorus, name) {
   if (!canSing || !line) return;
-  const text = line.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(); if (!text) return;
-  const u = new SpeechSynthesisUtterance(text), { voice, lang } = voiceFor(text);
+  const text = shortLine(line, chorus ? 4 : 3); if (!text) return;
+  const u = new SpeechSynthesisUtterance(text), { voice, lang } = voiceFor(text, name);
   u.lang = lang; if (voice) u.voice = voice;
-  u.rate = Math.max(0.75, Math.min(1.7, (text.length / (seconds * 13)) * 1.1));
-  u.pitch = chorus ? 1.6 : 1.25; u.volume = 1;
+  u.rate = Math.max(0.8, Math.min(1.25, (text.length / (seconds * 9))));
+  u.pitch = chorus ? 1.3 : 1.1; u.volume = 0.85;
   window.speechSynthesis.speak(u);
+}
+// the vowel each sung note uses, taken from the words of the line
+const VOWELS = { a: [800, 1200, 2800], e: [480, 1850, 2650], i: [320, 2250, 3000], o: [520, 880, 2550], u: [360, 800, 2450] };
+function vowelsOf(line) {
+  const v = (line || '').toLowerCase().match(/[aeiou]/g);
+  return v && v.length ? v : ['a', 'o', 'e', 'a', 'i', 'o'];
 }
 
 // ---- sound ----
@@ -158,12 +173,39 @@ function makeEngine() {
   const master = ac.createGain(); master.gain.value = 0.8; master.connect(comp); comp.connect(ac.destination);
   const recDest = ac.createMediaStreamDestination(); comp.connect(recDest);
   const out = master;
+  // effects for the studio voice: reverb (a made-up room) + echo
+  const fx = ac.createGain(); fx.gain.value = 1;
+  const verb = ac.createConvolver(), ir = ac.createBuffer(2, ac.sampleRate * 2.4, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2.6; }
+  verb.buffer = ir; const verbGain = ac.createGain(); verbGain.gain.value = 0.42;
+  const echo = ac.createDelay(1), fb = ac.createGain(), echoGain = ac.createGain(); fb.gain.value = 0.32; echoGain.gain.value = 0.22;
+  const voiceBus = ac.createGain(); voiceBus.gain.value = 0.7;
+  voiceBus.connect(out); voiceBus.connect(verb).connect(verbGain).connect(out); voiceBus.connect(echo); echo.connect(fb).connect(echo); echo.connect(echoGain).connect(out);
   const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
   const noiseBuf = (() => { const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
   const noise = (t, dur, type, freq, vol, q = 0.7) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q; env(g, t, 0.002, vol, dur); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dur + 0.05); };
   const osc = (t, f, type, a, d, vol, filt) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; env(g, t, a, vol, d); if (filt) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = filt; o.connect(lp).connect(g); } else o.connect(g); g.connect(out); o.start(t); o.stop(t + a + d + 0.05); return o; };
   const S = {
     ac, recDest,
+    setEcho(sec) { echo.delayTime.value = Math.min(1, sec); },
+    sing(t, f, dur, kind, vowel, prevF) {
+      const fm = kind === 'boy' ? 0.88 : kind === 'robot' ? 1 : 1.12, F = VOWELS[vowel] || VOWELS.a;
+      const voices = kind === 'choir' ? [[f, 0], [f, 9], [f, -9], [f / 2, 0]] : [[kind === 'boy' ? f / 2 : f, 0]];
+      voices.forEach(([fq, cents], k) => {
+        const o = ac.createOscillator(), g = ac.createGain(); o.type = kind === 'robot' ? 'square' : 'sawtooth'; o.detune.value = cents;
+        // a short slide from the previous note, like a real singer
+        const from = prevF ? (kind === 'boy' ? prevF / 2 : prevF) * (fq / (kind === 'boy' ? f / 2 : f)) : fq;
+        o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(fq, t + (kind === 'robot' ? 0.01 : 0.07));
+        if (kind !== 'robot') { const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5.3; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(fq * 0.012, t + 0.25); lfo.connect(lg).connect(o.frequency); lfo.start(t); lfo.stop(t + dur + 0.4); }
+        const vol = (kind === 'choir' ? 0.32 : 0.55) * (k === 3 ? 0.6 : 1);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.06); g.gain.setValueAtTime(vol, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25);
+        F.forEach((fq2, j) => { const bp = ac.createBiquadFilter(), bg = ac.createGain(); bp.type = 'bandpass'; bp.frequency.value = fq2 * fm; bp.Q.value = 10; bg.gain.value = [1, 0.5, 0.2][j]; o.connect(bp).connect(bg).connect(g); });
+        if (kind === 'robot') { const rm = ac.createGain(), car = ac.createOscillator(); car.frequency.value = 45; rm.gain.value = 0; car.connect(rm.gain); g.connect(rm).connect(voiceBus); car.start(t); car.stop(t + dur + 0.3); g.connect(voiceBus); }
+        else g.connect(voiceBus);
+        o.start(t); o.stop(t + dur + 0.35);
+      });
+      noise(t, 0.03, 'bandpass', 3000, 0.04, 1.5); // a soft consonant at the start of the syllable
+    },
     kick(t, trap) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(trap ? 120 : 150, t); o.frequency.exponentialRampToValueAtTime(trap ? 38 : 45, t + (trap ? 0.25 : 0.12)); env(g, t, 0.003, 0.95, trap ? 0.6 : 0.3); o.connect(g).connect(out); o.start(t); o.stop(t + 0.8); },
     snare(t) { noise(t, 0.16, 'bandpass', 1800, 0.5, 0.6); noise(t + 0.012, 0.12, 'highpass', 3000, 0.25); osc(t, 190, 'triangle', 0.002, 0.08, 0.25); },
     hat(t, open) { noise(t, open ? 0.18 : 0.04, 'highpass', 8000, open ? 0.14 : 0.12); },
@@ -213,7 +255,16 @@ function playStep(E, song, mode, bar, step, t, spb16) {
   if (pat.snare[step]) E.snare(t);
   if (pat.hat[step]) E.hat(t, sec === 'chorus' && step % 4 === 2);
   if (pat.bass[step]) E.bass(t, midi(ch.root - 12), spb16 * 1.8);
-  if (pat.mel[step] >= 0) { E.lead(t, midi(scaleNotes(song)[pat.mel[step]]), song.lead, spb16 * 1.8); if (song.singer === 'ai') E.lead(t, midi(scaleNotes(song)[pat.mel[step]]), 'voice', spb16 * 1.6); }
+  if (pat.mel[step] >= 0) {
+    const f = midi(scaleNotes(song)[pat.mel[step]]);
+    if (song.singer === 'ai') {
+      const i = mode === 'song' ? barInfo(bar).i : bar, vs = vowelsOf(song.lyrics[sec][i % 4]);
+      const nth = pat.mel.slice(0, step).filter((x) => x >= 0).length;
+      let len = 1; while (step + len < STEPS && pat.mel[step + len] < 0 && len < 4) len++;
+      const prev = [...pat.mel.slice(0, step)].reverse().find((x) => x >= 0);
+      E.sing(t, f, spb16 * len * 0.95, song.aiVoice || 'girl', vs[nth % vs.length], prev >= 0 ? midi(scaleNotes(song)[prev]) : null);
+    } else E.lead(t, f, song.lead, spb16 * 1.8);
+  }
 }
 
 // ---- storage ----
@@ -246,6 +297,8 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
   const [take, setTake] = useState(null); // { url, ext }
   const [withMic, setWithMic] = useState(false);
   const [topic, setTopic] = useState('');
+  const [voices, setVoices] = useState([]);
+  const [topicMsg, setTopicMsg] = useState('');
   const analyser = useRef(null);
   const E = useRef(null), sched = useRef(null), songRef = useRef(song), recRef = useRef(null), micRef = useRef(null);
   songRef.current = song;
@@ -260,7 +313,7 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
     micRef.current?.getTracks().forEach((t) => t.stop()); micRef.current = null; analyser.current = null;
   };
   useEffect(() => () => { stop(); E.current?.ac.close(); }, []); // eslint-disable-line
-  useEffect(() => { if (canSing) { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices(); } }, []); // voices load a moment later
+  useEffect(() => { if (!canSing) return; const upd = () => setVoices(speechVoices(songRef.current.lang || 'mix')); upd(); window.speechSynthesis.onvoiceschanged = upd; }, [song.lang]); // voices load a moment later
 
   const start = async (mode) => {
     stop();
@@ -271,13 +324,13 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
     const sm = mode === 'loop' ? sec : 'song';
     setPlay(mode);
     sched.current = setInterval(() => {
-      const s = songRef.current, spb16 = 60 / s.bpm / 4;
+      const s = songRef.current, spb16 = 60 / s.bpm / 4; E.current.setEcho(spb16 * 3);
       while (next < ac.currentTime + 0.12) {
         if (bar >= total) { const end = next; setTimeout(() => stop(), Math.max(0, (end - ac.currentTime) * 1000 + 1800)); clearInterval(sched.current); return; }
         playStep(E.current, s, mode === 'loop' ? sec : sm, mode === 'loop' ? bar % 4 : bar, step, next, spb16);
         if (s.singer === 'ai' && step === 0) {
           const part = mode === 'loop' ? sec : barInfo(bar)?.sec, k = mode === 'loop' ? bar % 4 : barInfo(bar)?.i;
-          if (part === 'verse' || part === 'chorus') { const line = s.lyrics[part][k % 4], when = next; setTimeout(() => singLine(line, spb16 * 16, part === 'chorus'), Math.max(0, (when - ac.currentTime) * 1000)); }
+          if ((part === 'verse' || part === 'chorus') && s.aiWords && k % 2 === 0) { const line = s.lyrics[part][k % 4], when = next; setTimeout(() => singLine(line, spb16 * 8, part === 'chorus', s.ttsVoice), Math.max(0, (when - ac.currentTime) * 1000)); }
         }
         const b = bar, st = step, when = next;
         setTimeout(() => setPos({ bar: b, step: st }), Math.max(0, (when - ac.currentTime) * 1000));
@@ -317,6 +370,10 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
 
   const toggle = (row, i) => setPat((p) => ({ ...p, [row]: p[row].map((v, k) => (k === i ? (v ? 0 : 1) : v)) }));
   const toggleMel = (r, i) => setPat((p) => ({ ...p, mel: p.mel.map((v, k) => (k === i ? (v === r ? -1 : r) : v)) }));
+  const writeTopic = (t, lang = song.lang || 'mix') => {
+    if (lang === 'en' && /[\u0590-\u05FF]/.test(t)) { setTopicMsg('בשיר באנגלית כותבים את הנושא באנגלית (למשל: my cat, summer at the beach)'); return null; }
+    setTopicMsg(''); return writeAbout(song.concept, t, lang);
+  };
   const changeConcept = (k) => { const c = CONCEPTS[k]; setSong((s) => ({ ...s, concept: k, bpm: c.bpm, lead: c.lead })); };
   // the dice: a new melody, or a new beat, for the part being edited (the other half stays as it is)
   const newMelody = () => setPat((p) => ({ ...p, mel: makePattern(song.concept, sec === 'chorus').mel }));
@@ -363,8 +420,25 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
       <div className="sm-step"><b>🎤 מי שר?</b></div>
       <div className="sm-singer">
         <button className={(song.singer || 'me') === 'me' ? 'on' : ''} onClick={() => set({ singer: 'me' })}><b>🙋</b>אני שר/ה<small>המילים מופיעות כמו קריוקי</small></button>
-        <button className={song.singer === 'ai' ? 'on' : ''} disabled={!canSing} onClick={() => set({ singer: 'ai' })}><b>🤖</b>התוכנה שרה<small>{canSing ? 'קול מחשב שר את המילים' : 'הדפדפן הזה לא תומך'}</small></button>
+        <button className={song.singer === 'ai' ? 'on' : ''} onClick={() => set({ singer: 'ai' })}><b>🎙️</b>התוכנה שרה<small>קול אולפן שר את המנגינה</small></button>
       </div>
+      {song.singer === 'ai' && (
+        <div className="sm-aipanel">
+          <div className="sm-langs"><span>קול השירה:</span>
+            {Object.entries(AI_VOICES).map(([k, l]) => <button key={k} className={(song.aiVoice || 'girl') === k ? 'on' : ''} onClick={() => set({ aiVoice: k })}>{l}</button>)}
+          </div>
+          <label className="sm-check"><input type="checkbox" checked={!!song.aiWords} disabled={!canSing} onChange={(e) => set({ aiWords: e.target.checked })} /> להוסיף גם כמה מילים בקול מדבר</label>
+          {song.aiWords && (
+            <label className="sm-lead">קול המילים:
+              <select value={song.ttsVoice || ''} onChange={(e) => set({ ttsVoice: e.target.value })}>
+                <option value="">אוטומטי</option>
+                {voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/Microsoft |Google | Online \(Natural\)/g, '')} ({v.lang})</option>)}
+              </select>
+            </label>
+          )}
+          <small className="note">הקול שר את המנגינה על התנועות של המילים, עם הד וריוורב — והוא נכנס גם להקלטה. המילים המדוברות (אם מסמנים) לא נכנסות להקלטה.</small>
+        </div>
+      )}
       <div className="sm-transport">
         {play ? <button className="btn pink" onClick={stop}>⏹ עצירה</button> : (
           <>
@@ -439,12 +513,13 @@ export function SongMaker({ mult, award, track, onExit, onUpload }) {
         <div className="sm-langs">
           <span>שפת השיר:</span>
           {[['he', 'עברית'], ['en', 'English'], ['mix', 'מיקס K-pop']].map(([k, l]) => (
-            <button key={k} className={(song.lang || 'mix') === k ? 'on' : ''} onClick={() => set({ lang: k, lyrics: topic.trim() ? writeAbout(song.concept, topic, k) : writeLyrics(song.concept, k) })}>{l}</button>
+            <button key={k} className={(song.lang || 'mix') === k ? 'on' : ''} onClick={() => { const l = topic.trim() ? writeTopic(topic, k) : null; set({ lang: k, lyrics: l || writeLyrics(song.concept, k), ...(k === 'en' && /[\u0590-\u05FF]/.test(song.title) ? { title: randomTitle() } : {}) }); }}>{l}</button>
           ))}
         </div>
         <div className="sm-prompt">
-          <input dir="rtl" className="bidi" value={topic} maxLength={30} placeholder="על מה השיר? למשל: החתול שלי, קיץ בים, החברה הכי טובה" onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && topic.trim()) set({ lyrics: writeAbout(song.concept, topic, song.lang || 'mix'), title: titleAbout(topic) }); }} />
-          <button className="btn pink" disabled={!topic.trim()} onClick={() => set({ lyrics: writeAbout(song.concept, topic, song.lang || 'mix'), title: titleAbout(topic) })}>🪄 כתבו לי שיר על זה</button>
+          <input dir="rtl" className="bidi" value={topic} maxLength={30} placeholder="על מה השיר? למשל: החתול שלי, קיץ בים, החברה הכי טובה" onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && topic.trim()) { const l = writeTopic(topic); if (l) set({ lyrics: l, title: titleAbout(topic) }); } }} />
+          {topicMsg && <small className="warn" style={{ flexBasis: '100%' }}>{topicMsg}</small>}
+          <button className="btn pink" disabled={!topic.trim()} onClick={() => { const l = writeTopic(topic); if (l) set({ lyrics: l, title: titleAbout(topic) }); }}>🪄 כתבו לי שיר על זה</button>
         </div>
         {['verse', 'chorus'].map((part) => (
           <div key={part} className="sm-lyr-part">

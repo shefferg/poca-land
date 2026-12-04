@@ -873,3 +873,4 @@ div.cell:hover { transform: none; }
 .sm-singer button b { font-size: 24px; } .sm-singer button small { font-weight: 600; font-size: 11px; opacity: .8; }
 .sm-singer button.on { opacity: 1; background: linear-gradient(135deg, var(--c1), var(--c2)); color: #14111d; border-color: transparent; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .sm-singer button:disabled { opacity: .35; cursor: default; }
+.sm-aipanel { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); margin: -2px 0 12px; }
